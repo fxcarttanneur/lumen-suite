@@ -67,7 +67,7 @@ def run_cli(capsys, *argv: str) -> tuple[int, str, str]:
 def test_pyproject_pins_all_four_repos_by_git_https():
     data = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
     deps = " ".join(data["project"]["dependencies"])
-    for repo in ("Prism-17", "Prism-CSM", "Prism-PC-Bridge", "Prism-RI"):
+    for repo in ("prism-17-ifrs17-expenses", "Prism-CSM", "Prism-PC-Bridge", "Prism-RI"):
         assert f"git+https://github.com/fxcarttanneur/{repo}.git" in deps
     assert data["project"]["scripts"]["prism"] == "prism_suite.cli:main"
     assert "pytest" in " ".join(data["project"]["optional-dependencies"]["dev"])
@@ -108,10 +108,12 @@ def test_domain_separation():
 
 def test_urls_and_dois():
     for m in registry.MODULES:
-        assert m.repo_url == f"https://github.com/fxcarttanneur/{m.name}"
+        assert m.repo_url == f"https://github.com/fxcarttanneur/{m.repo_slug}"
         assert m.install_hint.startswith(f'pip install "{m.distribution} @ git+https://')
         if m.doi:
             assert m.doi_url == f"https://doi.org/{m.doi}"
+    assert registry.get("life-expenses").repo_url.endswith("/prism-17-ifrs17-expenses")
+    assert registry.get("life-expenses").doi == "10.5281/zenodo.25092978"
 
 
 def test_integrity_catches_cross_domain_and_bad_doi():
@@ -306,4 +308,4 @@ def test_bundle_docs_builds_release_zip(capsys, tmp_path):
 def test_bundle_docs_missing_sources_is_actionable(capsys, tmp_path):
     code, _, err = run_cli(capsys, "bundle-docs", "--sources", str(tmp_path / "nope"))
     assert code == cli.EXIT_USAGE
-    assert "git clone https://github.com/fxcarttanneur/Prism-17.git" in err
+    assert "git clone https://github.com/fxcarttanneur/prism-17-ifrs17-expenses.git" in err

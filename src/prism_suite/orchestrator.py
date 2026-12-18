@@ -241,7 +241,8 @@ def bundle(
 def _find_checkout(sources: Path, module: Module) -> Path | None:
     if not sources.is_dir():
         return None
+    wanted = {module.name.lower(), module.repo_slug.lower()}
     for child in sources.iterdir():
-        if child.is_dir() and child.name.lower().replace("_", "-") == module.name.lower():
+        if child.is_dir() and child.name.lower().replace("_", "-") in wanted:
             return child
     return None

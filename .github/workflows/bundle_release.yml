@@ -50,11 +50,13 @@ jobs:
           GH_TOKEN: ${{ secrets.PRISM_REPOS_TOKEN }}
         run: |
           mkdir -p sources
-          for repo in Prism-17 Prism-CSM Prism-PC-Bridge Prism-RI; do
+          # <folder name>:<GitHub repository> for each module
+          for pair in Prism-17:prism-17-ifrs17-expenses Prism-CSM:Prism-CSM Prism-PC-Bridge:Prism-PC-Bridge Prism-RI:Prism-RI; do
+            name="${pair%%:*}"; repo="${pair#*:}"
             if [ -n "$GH_TOKEN" ]; then url="https://x-access-token:${GH_TOKEN}@github.com/fxcarttanneur/${repo}.git"
             else url="https://github.com/fxcarttanneur/${repo}.git"; fi
-            if git clone --depth 1 "$url" "sources/${repo}" 2>/dev/null; then
-              echo "::notice::cloned ${repo} at $(git -C sources/${repo} rev-parse --short HEAD)"
+            if git clone --depth 1 "$url" "sources/${name}" 2>/dev/null; then
+              echo "::notice::cloned ${repo} at $(git -C sources/${name} rev-parse --short HEAD)"
             else
               echo "::warning::could not clone ${repo}; the bundle manifest will list it as missing"
             fi

@@ -26,7 +26,7 @@ classifiers = [
 # so no actuarial code is ever copied into this repository. Install with --no-deps to get the CLI
 # alone; `prism status` then tells you which modules are missing and how to add them.
 dependencies = [
-    "prism-17 @ git+https://github.com/fxcarttanneur/Prism-17.git",
+    "prism17 @ git+https://github.com/fxcarttanneur/prism-17-ifrs17-expenses.git",
     "prism-csm @ git+https://github.com/fxcarttanneur/Prism-CSM.git",
     "prism-pc-bridge @ git+https://github.com/fxcarttanneur/Prism-PC-Bridge.git",
     "prism-ri @ git+https://github.com/fxcarttanneur/Prism-RI.git",

@@ -38,7 +38,7 @@ class Step:
 @dataclass(frozen=True)
 class Module:
     key: str                      # CLI name, e.g. "pc-net"
-    name: str                     # repository name, e.g. "Prism-RI"
+    name: str                     # product name, e.g. "Prism-RI"
     distribution: str             # pip distribution name
     import_name: str              # top-level Python package
     domain: str                   # LIFE or PC, never both
@@ -46,10 +46,15 @@ class Module:
     standard: str                 # accounting references
     doi: str | None = None        # Zenodo concept DOI, None until archived
     pipeline: tuple[Step, ...] = field(default_factory=tuple)
+    repo: str | None = None       # GitHub repository slug when it differs from the product name
+
+    @property
+    def repo_slug(self) -> str:
+        return self.repo or self.name
 
     @property
     def repo_url(self) -> str:
-        return f"{GITHUB_BASE}/{self.name}"
+        return f"{GITHUB_BASE}/{self.repo_slug}"
 
     @property
     def git_url(self) -> str:
@@ -109,13 +114,17 @@ MODULES: tuple[Module, ...] = (
     Module(
         key="life-expenses",
         name="Prism-17",
-        distribution="prism-17",
+        distribution="prism17",
         import_name="prism17",
         domain=LIFE,
         scope="IFRS 17 GL expense attribution and two-stage step-down",
         standard="IFRS 17.B65-B66",
-        doi=None,
-        pipeline=(Step("expense attribution", "prism17"),),
+        doi="10.5281/zenodo.25092978",
+        pipeline=(
+            Step("synthetic data", "prism17.data_generator", ("--year", "2026", "--seed", "17", "--out", "{data}")),
+            Step("monthly close FY2026", "prism17.pipeline", ("--data", "{data}", "--year", "2026", "--out", "{out}")),
+        ),
+        repo="prism-17-ifrs17-expenses",
     ),
     Module(
         key="life-csm",
