@@ -1,0 +1,51 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "prism-suite"
+version = "0.1.0"
+description = "Umbrella orchestrator, unified `prism` CLI and release bundler for the Prism actuarial close modules (IFRS 17 / Swiss Local GAAP)"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [{ name = "Francois-Xavier Cart-Tanneur" }]
+keywords = ["actuarial-science", "ifrs-17", "reinsurance", "csm", "combined-ratio", "financial-close", "swiss-gaap"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Financial and Insurance Industry",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Office/Business :: Financial :: Accounting",
+]
+
+# The suite itself is standard library only. Each upstream module is pulled straight from GitHub,
+# so no actuarial code is ever copied into this repository. Install with --no-deps to get the CLI
+# alone; `prism status` then tells you which modules are missing and how to add them.
+dependencies = [
+    "prism-17 @ git+https://github.com/fxcarttanneur/Prism-17.git",
+    "prism-csm @ git+https://github.com/fxcarttanneur/Prism-CSM.git",
+    "prism-pc-bridge @ git+https://github.com/fxcarttanneur/Prism-PC-Bridge.git",
+    "prism-ri @ git+https://github.com/fxcarttanneur/Prism-RI.git",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=7.4"]
+
+[project.scripts]
+prism = "prism_suite.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/fxcarttanneur/prism-suite"
+Repository = "https://github.com/fxcarttanneur/prism-suite"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = "-ra"

@@ -1,0 +1,106 @@
+name: Bundle release
+
+# Builds prism-suite-vX.Y.Z-complete.zip: the source, docs, JupyterLite builds and notebooks of all
+# four Prism modules plus their compiled white papers, attached to a GitHub Release. With the
+# Zenodo GitHub integration switched on for this repository, each release is archived with a DOI.
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Release version, e.g. 0.1.0 (a dispatch run builds the zip; it publishes a release only from a tag)"
+        required: true
+        default: "0.1.0"
+
+permissions:
+  contents: write
+
+jobs:
+  bundle:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: prism-suite
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Resolve version
+        id: version
+        run: |
+          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then v="${GITHUB_REF_NAME#v}"; else v="${{ inputs.version }}"; fi
+          echo "version=${v}" >> "$GITHUB_OUTPUT"
+          echo "Bundling prism-suite v${v}"
+
+      - name: Install Pandoc
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y pandoc
+          pandoc --version | head -1
+
+      - name: Install Quarto
+        uses: quarto-dev/quarto-actions/setup@v2
+
+      - name: Clone the four module repositories
+        env:
+          GH_TOKEN: ${{ secrets.PRISM_REPOS_TOKEN }}
+        run: |
+          mkdir -p sources
+          for repo in Prism-17 Prism-CSM Prism-PC-Bridge Prism-RI; do
+            if [ -n "$GH_TOKEN" ]; then url="https://x-access-token:${GH_TOKEN}@github.com/fxcarttanneur/${repo}.git"
+            else url="https://github.com/fxcarttanneur/${repo}.git"; fi
+            if git clone --depth 1 "$url" "sources/${repo}" 2>/dev/null; then
+              echo "::notice::cloned ${repo} at $(git -C sources/${repo} rev-parse --short HEAD)"
+            else
+              echo "::warning::could not clone ${repo}; the bundle manifest will list it as missing"
+            fi
+          done
+
+      - name: Render white papers
+        run: |
+          mkdir -p rendered
+          for dir in sources/*/; do
+            repo="$(basename "$dir")"
+            out="rendered/${repo}"
+            mkdir -p "$out"
+            # Quarto documents, if any
+            find "$dir" -name "*.qmd" -not -path "*/.git/*" -print0 | while IFS= read -r -d '' qmd; do
+              quarto render "$qmd" --to html --output-dir "$(pwd)/${out}" || echo "::warning::quarto failed on ${qmd}"
+            done
+            # Markdown docs: the white paper on its own, plus the full docs set as one book
+            if [ -f "${dir}docs/white-paper.md" ]; then
+              pandoc "${dir}docs/white-paper.md" --standalone --toc --mathjax \
+                --resource-path="${dir}docs" --metadata title="${repo} white paper" \
+                -o "${out}/${repo}-white-paper.html"
+              pandoc "${dir}docs/white-paper.md" --toc --resource-path="${dir}docs" \
+                -o "${out}/${repo}-white-paper.docx"
+            fi
+            chapters=$(ls "${dir}"docs/[0-9][0-9]-*.md "${dir}"docs/appendix-*.md 2>/dev/null || true)
+            if [ -n "$chapters" ]; then
+              pandoc $chapters --standalone --toc --mathjax --resource-path="${dir}docs" \
+                --metadata title="${repo} documentation" -o "${out}/${repo}-documentation.html"
+            fi
+            ls -1 "$out" | sed "s|^|  ${repo}/|"
+          done
+
+      - name: Build the bundle
+        run: |
+          pip install ./prism-suite --no-deps
+          prism bundle-docs --sources sources --rendered rendered --out dist \
+            --version "${{ steps.version.outputs.version }}"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: prism-suite-v${{ steps.version.outputs.version }}-complete
+          path: dist/*.zip
+
+      - name: Attach to GitHub Release
+        if: github.ref_type == 'tag'
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/prism-suite-v${{ steps.version.outputs.version }}-complete.zip
+          generate_release_notes: true

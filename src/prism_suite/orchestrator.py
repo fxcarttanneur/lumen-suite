@@ -1,0 +1,247 @@
+"""Sequential runner for the Prism modules and writer of the master close summary.
+
+Every step runs in a child process (``python -m ...``) so that one module's failure, imports or
+global state can never leak into another's. Each module gets its own folder under the work
+directory: ``<workdir>/<key>/data`` for inputs and ``<workdir>/<key>/outputs`` for results.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import platform
+import subprocess
+import sys
+import time
+import zipfile
+from dataclasses import asdict, dataclass, field
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Callable, Iterable
+
+from prism_suite import __version__
+from prism_suite.registry import MODULES, Module
+
+SUMMARY_FILENAME = "suite_close_summary.json"
+
+PASSED = "passed"
+FAILED = "failed"
+SKIPPED = "skipped"
+
+Echo = Callable[[str], None]
+
+
+@dataclass
+class StepResult:
+    label: str
+    command: list[str]
+    returncode: int
+    seconds: float
+    output_tail: str = ""
+
+    @property
+    def ok(self) -> bool:
+        return self.returncode == 0
+
+
+@dataclass
+class ModuleResult:
+    key: str
+    name: str
+    domain: str
+    status: str
+    version: str | None = None
+    doi: str | None = None
+    workdir: str | None = None
+    message: str = ""
+    steps: list[StepResult] = field(default_factory=list)
+    verify: StepResult | None = None
+    seconds: float = 0.0
+
+
+def _child_env() -> dict[str, str]:
+    env = dict(os.environ)
+    env.setdefault("PYTHONIOENCODING", "utf-8")
+    env.setdefault("MPLBACKEND", "Agg")  # never open plot windows from a batch run
+    return env
+
+
+def _run(label: str, argv: list[str], cwd: Path, echo: Echo, tail_lines: int = 20) -> StepResult:
+    cmd = [sys.executable, *argv]
+    echo(f"  -> {label}: python {' '.join(argv)}")
+    start = time.perf_counter()
+    proc = subprocess.run(
+        cmd, cwd=cwd, env=_child_env(), capture_output=True, text=True, encoding="utf-8", errors="replace"
+    )
+    seconds = time.perf_counter() - start
+    combined = (proc.stdout or "") + (proc.stderr or "")
+    lines = combined.rstrip().splitlines()
+    for line in lines:
+        echo(f"     {line}")
+    return StepResult(label, cmd, proc.returncode, round(seconds, 3), "\n".join(lines[-tail_lines:]))
+
+
+def _verify(module: Module, cwd: Path, echo: Echo) -> StepResult | None:
+    """Run the module's pytest control gates from its source checkout, when there is one."""
+    root = module.source_checkout()
+    tests = root / "tests" if root else None
+    if tests is None or not tests.is_dir():
+        echo(f"  -> control gates: no source checkout with tests/ for {module.name}; "
+             "the pipeline's built-in controls are the gate")
+        return None
+    return _run("pytest control gates", ["-m", "pytest", "-q", str(tests), "-p", "no:cacheprovider"], root, echo)
+
+
+def run_module(module: Module, workdir: Path, verify: bool = False, echo: Echo = print) -> ModuleResult:
+    version = module.installed_version()
+    result = ModuleResult(module.key, module.name, module.domain, SKIPPED, version, module.doi)
+    if version is None:
+        result.message = f"{module.name} is not installed. Install it with: {module.install_hint}"
+        echo(f"[{module.key}] skipped: {result.message}")
+        return result
+
+    mdir = (workdir / module.key).resolve()
+    data, out = mdir / "data", mdir / "outputs"
+    data.mkdir(parents=True, exist_ok=True)
+    out.mkdir(parents=True, exist_ok=True)
+    result.workdir = str(mdir)
+
+    echo(f"[{module.key}] {module.name} {version} ({module.domain}: {module.scope})")
+    start = time.perf_counter()
+    result.status = PASSED
+    for step in module.pipeline:
+        sr = _run(step.label, step.argv(data, out), mdir, echo)
+        result.steps.append(sr)
+        if not sr.ok:
+            result.status = FAILED
+            result.message = f"step '{step.label}' exited with code {sr.returncode}"
+            break
+    if verify and result.status == PASSED:
+        result.verify = _verify(module, mdir, echo)
+        if result.verify is not None and not result.verify.ok:
+            result.status = FAILED
+            result.message = f"pytest control gates exited with code {result.verify.returncode}"
+    result.seconds = round(time.perf_counter() - start, 3)
+    echo(f"[{module.key}] {result.status.upper()}" + (f": {result.message}" if result.message else ""))
+    return result
+
+
+def build_summary(results: Iterable[ModuleResult], verify: bool, workdir: Path) -> dict:
+    results = list(results)
+    counts = {s: sum(r.status == s for r in results) for s in (PASSED, FAILED, SKIPPED)}
+    if counts[FAILED]:
+        overall = FAILED
+    elif counts[PASSED]:
+        overall = PASSED
+    else:
+        overall = SKIPPED
+    return {
+        "suite": "prism-suite",
+        "suite_version": __version__,
+        "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "python": platform.python_version(),
+        "platform": platform.platform(),
+        "workdir": str(workdir.resolve()),
+        "verify": verify,
+        "overall_status": overall,
+        "counts": counts,
+        "modules": [asdict(r) for r in results],
+    }
+
+
+def run_suite(
+    modules: Iterable[Module] = MODULES,
+    workdir: Path | str = "prism_runs",
+    verify: bool = False,
+    summary_path: Path | str | None = None,
+    echo: Echo = print,
+) -> dict:
+    """Run every installed module in order, skip the missing ones, and write the summary JSON."""
+    workdir = Path(workdir)
+    workdir.mkdir(parents=True, exist_ok=True)
+    results = [run_module(m, workdir, verify=verify, echo=echo) for m in modules]
+    summary = build_summary(results, verify, workdir)
+    path = Path(summary_path) if summary_path else workdir / SUMMARY_FILENAME
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(summary, indent=2), encoding="utf-8")
+    summary["summary_path"] = str(path.resolve())
+    return summary
+
+
+# --- release bundle -------------------------------------------------------------------------------
+
+BUNDLE_DIRS = ("src", "docs", "notebooks", "lite", "data", "tests", "governance", "scripts")
+BUNDLE_FILES = ("README.md", "LICENSE", "CITATION.cff", "pyproject.toml", "CLAUDE.md")
+_SKIP_PARTS = {".git", "__pycache__", ".pytest_cache", ".ipynb_checkpoints", ".venv", "node_modules"}
+
+
+def _bundle_entries(repo: Path) -> Iterable[Path]:
+    for name in BUNDLE_FILES:
+        if (repo / name).is_file():
+            yield repo / name
+    for d in BUNDLE_DIRS:
+        base = repo / d
+        if not base.is_dir():
+            continue
+        for p in sorted(base.rglob("*")):
+            parts = p.relative_to(repo).parts
+            if not p.is_file() or _SKIP_PARTS & set(parts) or any(x.endswith(".egg-info") for x in parts):
+                continue
+            yield p
+
+
+def bundle(
+    sources: Path | str,
+    out_dir: Path | str = "dist",
+    version: str | None = None,
+    rendered: Path | str | None = None,
+    modules: Iterable[Module] = MODULES,
+    echo: Echo = print,
+) -> tuple[Path, dict]:
+    """Package the cloned module repositories into ``prism-suite-vX.Y.Z-complete.zip``.
+
+    ``sources`` holds one checkout per module, named after the repository (``Prism-RI`` ...).
+    ``rendered`` optionally holds compiled white papers, laid out as ``<repo name>/<file>``.
+    Missing checkouts are recorded in the manifest, not fatal.
+    """
+    sources, out_dir = Path(sources), Path(out_dir)
+    version = (version or __version__).lstrip("v")
+    root = f"prism-suite-v{version}"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    zpath = out_dir / f"{root}-complete.zip"
+    manifest: dict = {"suite_version": version, "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+                      "modules": []}
+    with zipfile.ZipFile(zpath, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+        for m in modules:
+            repo = _find_checkout(sources, m)
+            entry = {"key": m.key, "name": m.name, "repository": m.repo_url, "doi": m.doi, "files": 0,
+                     "white_papers": []}
+            if repo is None:
+                entry["status"] = "missing"
+                echo(f"[bundle] {m.name}: no checkout under {sources}, skipped")
+                manifest["modules"].append(entry)
+                continue
+            for f in _bundle_entries(repo):
+                zf.write(f, f"{root}/{m.name}/{f.relative_to(repo).as_posix()}")
+                entry["files"] += 1
+            if rendered:
+                rdir = Path(rendered) / m.name
+                if rdir.is_dir():
+                    for f in sorted(p for p in rdir.rglob("*") if p.is_file()):
+                        arc = f"{root}/white-papers/{m.name}/{f.relative_to(rdir).as_posix()}"
+                        zf.write(f, arc)
+                        entry["white_papers"].append(arc)
+            entry["status"] = "bundled"
+            echo(f"[bundle] {m.name}: {entry['files']} files, {len(entry['white_papers'])} white paper file(s)")
+            manifest["modules"].append(entry)
+        zf.writestr(f"{root}/MANIFEST.json", json.dumps(manifest, indent=2))
+    return zpath, manifest
+
+
+def _find_checkout(sources: Path, module: Module) -> Path | None:
+    if not sources.is_dir():
+        return None
+    for child in sources.iterdir():
+        if child.is_dir() and child.name.lower().replace("_", "-") == module.name.lower():
+            return child
+    return None
