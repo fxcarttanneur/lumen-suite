@@ -132,10 +132,14 @@ MODULES: tuple[Module, ...] = (
         distribution="prism-csm",
         import_name="prism_csm",
         domain=LIFE,
-        scope="Life GMM CSM projection and unlocking",
+        scope="Life CSM roll-forward (GMM and VFA) and FIS Prophet to SAP FPSL tie-out",
         standard="IFRS 17.38-46, B96-B119",
-        doi=None,
-        pipeline=(Step("CSM projection", "prism_csm"),),
+        doi="10.5281/zenodo.25410862",
+        pipeline=(
+            Step("synthetic data", "prism_csm.data_generator", ("--year", "2026", "--seed", "17", "--out", "{data}")),
+            Step("quarterly CSM close FY2026", "prism_csm.pipeline", ("--data", "{data}", "--year", "2026", "--out", "{out}")),
+        ),
+        repo="prism-csm-ifrs17-reconciler",
     ),
     Module(
         key="pc-gross",

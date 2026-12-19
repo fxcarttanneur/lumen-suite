@@ -10,11 +10,11 @@ Python standard library.
 | CLI key | Repository | Domain | Scope | Standard | Zenodo DOI |
 |---|---|---|---|---|---|
 | `life-expenses` | [Prism-17](https://github.com/fxcarttanneur/prism-17-ifrs17-expenses) | Life | GL expense attribution and two-stage step-down | IFRS 17.B65-B66 | [10.5281/zenodo.25092978](https://doi.org/10.5281/zenodo.25092978) |
-| `life-csm` | [Prism-CSM](https://github.com/fxcarttanneur/Prism-CSM) | Life | GMM CSM projection and unlocking | IFRS 17.38-46, B96-B119 | pending |
+| `life-csm` | [Prism-CSM](https://github.com/fxcarttanneur/prism-csm-ifrs17-reconciler) | Life | CSM roll-forward (GMM and VFA) and FIS Prophet to SAP FPSL tie-out | IFRS 17.38-46, B96-B119 | [10.5281/zenodo.25410862](https://doi.org/10.5281/zenodo.25410862) |
 | `pc-gross` | [Prism-PC-Bridge](https://github.com/fxcarttanneur/Prism-PC-Bridge) | P&C | Gross Swiss Local GAAP (CO/FINMA) to IFRS 17 PAA combined ratio walk | IFRS 17.53-59, LIC | [10.5281/zenodo.25380818](https://doi.org/10.5281/zenodo.25380818) |
 | `pc-net` | [Prism-RI](https://github.com/fxcarttanneur/Prism-RI) | P&C | Reinsurance held and gross-to-net close bridge | IFRS 17.60-70A | [10.5281/zenodo.25393819](https://doi.org/10.5281/zenodo.25393819) |
 
-Life GMM logic (Prism-CSM) and P&C PAA/LIC logic (Prism-PC-Bridge, Prism-RI) stay in separate
+Life CSM logic (Prism-CSM) and P&C PAA/LIC logic (Prism-PC-Bridge, Prism-RI) stay in separate
 packages. The registry enforces this: a package can belong to one domain only, and a module's
 pipeline may only call into its own package.
 
@@ -74,13 +74,13 @@ absent. `--json` prints the same as machine-readable JSON.
 MODULE          REPOSITORY        VERSION         DOMAIN DOI
 --------------------------------------------------------------------------------
 life-expenses   Prism-17          not installed   Life   10.5281/zenodo.25092978
-life-csm        Prism-CSM         not installed   Life   pending
+life-csm        Prism-CSM         not installed   Life   10.5281/zenodo.25410862
 pc-gross        Prism-PC-Bridge   0.1.0           P&C    10.5281/zenodo.25380818
 pc-net          Prism-RI          0.1.0           P&C    10.5281/zenodo.25393819
 
 2 of 4 modules installed. To add the missing ones:
   pip install "prism17 @ git+https://github.com/fxcarttanneur/prism-17-ifrs17-expenses.git"
-  pip install "prism-csm @ git+https://github.com/fxcarttanneur/Prism-CSM.git"
+  pip install "prism-csm @ git+https://github.com/fxcarttanneur/prism-csm-ifrs17-reconciler.git"
 ```
 
 ### `prism run <module>`
@@ -91,7 +91,7 @@ package's own entry point, so modules never share state:
 | Key | Steps |
 |---|---|
 | `life-expenses` | `prism17.data_generator --year 2026 --seed 17 --out <data>`, then `prism17.pipeline --data <data> --year 2026 --out <outputs>` (12 monthly close packs) |
-| `life-csm` | `python -m prism_csm` |
+| `life-csm` | `prism_csm.data_generator --year 2026 --seed 17 --out <data>`, then `prism_csm.pipeline --data <data> --year 2026 --out <outputs>` (four quarterly Audit Packs, CTRL-01..12) |
 | `pc-gross` | `prism_pc.data_generator --out <data>`, then `prism_pc.bridge_reconciler --data <data> --out <outputs>` (CTL-01..08, audit pack) |
 | `pc-net` | `prism_ri.data_generator --data-dir <data>`, then `prism_ri.ri_bridge --data-dir <data> --out-dir <outputs>` (CTL-01..08, audit pack) |
 
@@ -166,7 +166,7 @@ prism bundle-docs --sources sources --out dist --version 0.1.0
 ## Release bundle
 
 `.github/workflows/bundle_release.yml` runs on a `v*` tag or by hand. It clones the four
-repositories (Prism-17 lives at `prism-17-ifrs17-expenses`), renders Quarto documents and each module's `docs/white-paper.md` and chapter set with
+repositories (Prism-17 lives at `prism-17-ifrs17-expenses`, Prism-CSM at `prism-csm-ifrs17-reconciler`), renders Quarto documents and each module's `docs/white-paper.md` and chapter set with
 Pandoc (HTML and DOCX), builds the zip with `prism bundle-docs`, and attaches
 `prism-suite-vX.Y.Z-complete.zip` to the GitHub Release. Turn on the Zenodo GitHub integration for
 this repository and every release is archived with its own DOI.
