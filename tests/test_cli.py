@@ -67,7 +67,7 @@ def run_cli(capsys, *argv: str) -> tuple[int, str, str]:
 def test_pyproject_pins_all_four_repos_by_git_https():
     data = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
     deps = " ".join(data["project"]["dependencies"])
-    for repo in ("prism-17-ifrs17-expenses", "Prism-CSM", "Prism-PC-Bridge", "Prism-RI"):
+    for repo in ("prism-17-ifrs17-expenses", "prism-csm-ifrs17-reconciler", "Prism-PC-Bridge", "Prism-RI"):
         assert f"git+https://github.com/fxcarttanneur/{repo}.git" in deps
     assert data["project"]["scripts"]["prism"] == "prism_suite.cli:main"
     assert "pytest" in " ".join(data["project"]["optional-dependencies"]["dev"])

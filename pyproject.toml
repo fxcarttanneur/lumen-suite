@@ -27,7 +27,7 @@ classifiers = [
 # alone; `prism status` then tells you which modules are missing and how to add them.
 dependencies = [
     "prism17 @ git+https://github.com/fxcarttanneur/prism-17-ifrs17-expenses.git",
-    "prism-csm @ git+https://github.com/fxcarttanneur/Prism-CSM.git",
+    "prism-csm @ git+https://github.com/fxcarttanneur/prism-csm-ifrs17-reconciler.git",
     "prism-pc-bridge @ git+https://github.com/fxcarttanneur/Prism-PC-Bridge.git",
     "prism-ri @ git+https://github.com/fxcarttanneur/Prism-RI.git",
 ]
