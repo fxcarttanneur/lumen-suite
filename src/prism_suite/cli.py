@@ -1,7 +1,7 @@
 """The unified ``prism`` command.
 
     prism status [--json]
-    prism run {life-expenses,life-csm,pc-gross,pc-net,all} [--verify] [--workdir DIR] [--summary FILE]
+    prism run {life-expenses,life-csm,life-aom,pc-gross,pc-net,all} [--verify] [--workdir DIR] [--summary FILE]
     prism verify
     prism bundle-docs --sources DIR [--rendered DIR] [--out DIR] [--version X.Y.Z]
 

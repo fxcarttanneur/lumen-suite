@@ -1,9 +1,9 @@
 # prism-suite
 
-One command line, one close run and one release archive for the four Prism actuarial close modules.
+One command line, one close run and one release archive for the five Prism actuarial close modules.
 
 `prism-suite` is an umbrella package. It holds no actuarial formulas, datasets or valuation engines
-of its own: it installs the four upstream repositories as dependencies, calls their public entry
+of its own: it installs the five upstream repositories as dependencies, calls their public entry
 points in sequence, and writes a single close summary for the group. The suite itself uses only the
 Python standard library.
 
@@ -11,10 +11,11 @@ Python standard library.
 |---|---|---|---|---|---|
 | `life-expenses` | [Prism-17](https://github.com/fxcarttanneur/prism-17-ifrs17-expenses) | Life | GL expense attribution and two-stage step-down | IFRS 17.B65-B66 | [10.5281/zenodo.25092978](https://doi.org/10.5281/zenodo.25092978) |
 | `life-csm` | [Prism-CSM](https://github.com/fxcarttanneur/prism-csm-ifrs17-reconciler) | Life | CSM roll-forward (GMM and VFA) and FIS Prophet to SAP FPSL tie-out | IFRS 17.38-46, B96-B119 | [10.5281/zenodo.25410862](https://doi.org/10.5281/zenodo.25410862) |
+| `life-aom` | [Prism-AoM](https://github.com/fxcarttanneur/prism-aom) | Life | Analysis of movement of the LRC (BEL, RA, CSM, loss component) and CFO variance commentary, GMM and VFA | IFRS 17.40-52, 101-104, B96-B119 | to come |
 | `pc-gross` | [Prism-PC-Bridge](https://github.com/fxcarttanneur/Prism-PC-Bridge) | P&C | Gross Swiss Local GAAP (CO/FINMA) to IFRS 17 PAA combined ratio walk | IFRS 17.53-59, LIC | [10.5281/zenodo.25380818](https://doi.org/10.5281/zenodo.25380818) |
 | `pc-net` | [Prism-RI](https://github.com/fxcarttanneur/Prism-RI) | P&C | Reinsurance held and gross-to-net close bridge | IFRS 17.60-70A | [10.5281/zenodo.25393819](https://doi.org/10.5281/zenodo.25393819) |
 
-Life CSM logic (Prism-CSM) and P&C PAA/LIC logic (Prism-PC-Bridge, Prism-RI) stay in separate
+Life CSM and AoM logic (Prism-CSM, Prism-AoM) and P&C PAA/LIC logic (Prism-PC-Bridge, Prism-RI) stay in separate
 packages. The registry enforces this: a package can belong to one domain only, and a module's
 pipeline may only call into its own package.
 
@@ -22,7 +23,7 @@ pipeline may only call into its own package.
 
 Python 3.11 or later.
 
-**Everything** (the CLI plus all four modules, pulled from GitHub):
+**Everything** (the CLI plus all five modules, pulled from GitHub):
 
 ```bash
 git clone https://github.com/fxcarttanneur/prism-suite.git
@@ -56,7 +57,7 @@ folder through the package's install record.
 
 ```text
 prism status [--json]
-prism run {life-expenses,life-csm,pc-gross,pc-net,all} [--verify] [--workdir DIR] [--summary FILE] [--strict]
+prism run {life-expenses,life-csm,life-aom,pc-gross,pc-net,all} [--verify] [--workdir DIR] [--summary FILE] [--strict]
 prism verify [--strict]
 prism bundle-docs --sources DIR [--rendered DIR] [--out DIR] [--version X.Y.Z]
 prism --version
@@ -66,7 +67,7 @@ prism --version
 
 ### `prism status`
 
-Lists the four modules with installed version, domain, scope, accounting references and DOI. Missing
+Lists the five modules with installed version, domain, scope, accounting references and DOI. Missing
 modules are listed with the `pip install` line that adds them. It never fails because a module is
 absent. `--json` prints the same as machine-readable JSON.
 
@@ -75,6 +76,7 @@ MODULE          REPOSITORY        VERSION         DOMAIN DOI
 --------------------------------------------------------------------------------
 life-expenses   Prism-17          not installed   Life   10.5281/zenodo.25092978
 life-csm        Prism-CSM         not installed   Life   10.5281/zenodo.25410862
+life-aom        Prism-AoM         not installed   Life   -
 pc-gross        Prism-PC-Bridge   0.1.0           P&C    10.5281/zenodo.25380818
 pc-net          Prism-RI          0.1.0           P&C    10.5281/zenodo.25393819
 
@@ -92,6 +94,7 @@ package's own entry point, so modules never share state:
 |---|---|
 | `life-expenses` | `prism17.data_generator --year 2026 --seed 17 --out <data>`, then `prism17.pipeline --data <data> --year 2026 --out <outputs>` (12 monthly close packs) |
 | `life-csm` | `prism_csm.data_generator --year 2026 --seed 17 --out <data>`, then `prism_csm.pipeline --data <data> --year 2026 --out <outputs>` (four quarterly Audit Packs, CTRL-01..12) |
+| `life-aom` | `prism_aom.data_generator --seed 17 --out <data>`, then `prism_aom.pipeline --data <data> --year 2026 --out <outputs>` (four quarterly Audit Packs, AOM-01..10) |
 | `pc-gross` | `prism_pc.data_generator --out <data>`, then `prism_pc.bridge_reconciler --data <data> --out <outputs>` (CTL-01..08, audit pack) |
 | `pc-net` | `prism_ri.data_generator --data-dir <data>`, then `prism_ri.ri_bridge --data-dir <data> --out-dir <outputs>` (CTL-01..08, audit pack) |
 
@@ -165,8 +168,8 @@ prism bundle-docs --sources sources --out dist --version 0.1.0
 
 ## Release bundle
 
-`.github/workflows/bundle_release.yml` runs on a `v*` tag or by hand. It clones the four
-repositories (Prism-17 lives at `prism-17-ifrs17-expenses`, Prism-CSM at `prism-csm-ifrs17-reconciler`), renders Quarto documents and each module's `docs/white-paper.md` and chapter set with
+`.github/workflows/bundle_release.yml` runs on a `v*` tag or by hand. It clones the five
+repositories (Prism-17 lives at `prism-17-ifrs17-expenses`, Prism-CSM at `prism-csm-ifrs17-reconciler`, Prism-AoM at `prism-aom`), renders Quarto documents and each module's `docs/white-paper.md` and chapter set with
 Pandoc (HTML and DOCX), builds the zip with `prism bundle-docs`, and attaches
 `prism-suite-vX.Y.Z-complete.zip` to the GitHub Release. Turn on the Zenodo GitHub integration for
 this repository and every release is archived with its own DOI.
@@ -184,7 +187,7 @@ pytest -v
 ```
 
 The tests never run the real upstream pipelines. A throwaway package stands in for a module, so the
-suite passes the same way with zero, some or all four modules installed. They cover the registry,
+suite passes the same way with zero, some or all five modules installed. They cover the registry,
 every CLI command, missing-module handling, a mixed pass/fail/skip run with its summary JSON, the
 pytest gate runner and the release zip.
 

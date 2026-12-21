@@ -1,7 +1,7 @@
 """Tests for the prism CLI, the registry and the orchestrator.
 
 They never run the real upstream pipelines: a tiny throwaway package stands in for a Prism module,
-so the suite passes the same way whether 0, some or all four modules are installed.
+so the suite passes the same way whether 0, some or all five modules are installed.
 """
 
 from __future__ import annotations
@@ -64,10 +64,10 @@ def run_cli(capsys, *argv: str) -> tuple[int, str, str]:
 
 # --- packaging --------------------------------------------------------------------------------------
 
-def test_pyproject_pins_all_four_repos_by_git_https():
+def test_pyproject_pins_all_five_repos_by_git_https():
     data = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
     deps = " ".join(data["project"]["dependencies"])
-    for repo in ("prism-17-ifrs17-expenses", "prism-csm-ifrs17-reconciler", "Prism-PC-Bridge", "Prism-RI"):
+    for repo in ("prism-17-ifrs17-expenses", "prism-csm-ifrs17-reconciler", "prism-aom", "Prism-PC-Bridge", "Prism-RI"):
         assert f"git+https://github.com/fxcarttanneur/{repo}.git" in deps
     assert data["project"]["scripts"]["prism"] == "prism_suite.cli:main"
     assert "pytest" in " ".join(data["project"]["optional-dependencies"]["dev"])
@@ -89,10 +89,10 @@ def test_version_flag(capsys):
 
 # --- registry ---------------------------------------------------------------------------------------
 
-def test_registry_has_the_four_required_modules():
-    assert registry.RUN_ORDER == ("life-expenses", "life-csm", "pc-gross", "pc-net")
+def test_registry_has_the_five_required_modules():
+    assert registry.RUN_ORDER == ("life-expenses", "life-csm", "life-aom", "pc-gross", "pc-net")
     names = {m.key: m.name for m in registry.MODULES}
-    assert names == {"life-expenses": "Prism-17", "life-csm": "Prism-CSM",
+    assert names == {"life-expenses": "Prism-17", "life-csm": "Prism-CSM", "life-aom": "Prism-AoM",
                      "pc-gross": "Prism-PC-Bridge", "pc-net": "Prism-RI"}
 
 
@@ -102,7 +102,7 @@ def test_registry_integrity_is_clean():
 
 def test_domain_separation():
     domains = {m.key: m.domain for m in registry.MODULES}
-    assert domains["life-expenses"] == domains["life-csm"] == LIFE
+    assert domains["life-expenses"] == domains["life-csm"] == domains["life-aom"] == LIFE
     assert domains["pc-gross"] == domains["pc-net"] == PC
 
 
@@ -152,8 +152,8 @@ def test_status_lists_all_modules(capsys):
 def test_status_without_any_module_gives_install_instructions(capsys, none_installed):
     code, out, _ = run_cli(capsys, "status")
     assert code == 0
-    assert "0 of 4 modules installed" in out
-    assert out.count("not installed") == 4
+    assert "0 of 5 modules installed" in out
+    assert out.count("not installed") == 5
     for m in registry.MODULES:
         assert m.install_hint in out
     assert "Traceback" not in out
@@ -190,7 +190,7 @@ def test_run_all_with_nothing_installed_writes_skipped_summary(capsys, none_inst
     assert "nothing to run" in out
     summary = json.loads((tmp_path / orchestrator.SUMMARY_FILENAME).read_text(encoding="utf-8"))
     assert summary["overall_status"] == "skipped"
-    assert summary["counts"] == {"passed": 0, "failed": 0, "skipped": 4}
+    assert summary["counts"] == {"passed": 0, "failed": 0, "skipped": 5}
     assert all("pip install" in m["message"] for m in summary["modules"])
 
 
@@ -254,7 +254,7 @@ def test_verify_command_with_nothing_installed(capsys, none_installed):
     code, out, _ = run_cli(capsys, "verify")
     assert code == 0
     assert "ok   registry" in out
-    assert out.count("skip ") == 4
+    assert out.count("skip ") == 5
     code, _, _ = run_cli(capsys, "verify", "--strict")
     assert code == cli.EXIT_FAILED
 
@@ -300,9 +300,9 @@ def test_bundle_docs_builds_release_zip(capsys, tmp_path):
     assert not any("__pycache__" in n or ".git/" in n for n in names)
     manifest = json.loads(zipfile.ZipFile(zpath).read(f"{root}/MANIFEST.json"))
     status = {m["name"]: m["status"] for m in manifest["modules"]}
-    assert status == {"Prism-17": "missing", "Prism-CSM": "missing", "Prism-PC-Bridge": "missing",
+    assert status == {"Prism-17": "missing", "Prism-CSM": "missing", "Prism-AoM": "missing", "Prism-PC-Bridge": "missing",
                       "Prism-RI": "bundled"}
-    assert "1 of 4 modules" in out
+    assert "1 of 5 modules" in out
 
 
 def test_bundle_docs_missing_sources_is_actionable(capsys, tmp_path):

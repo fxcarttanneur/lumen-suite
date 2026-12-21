@@ -1,4 +1,4 @@
-"""Static metadata for the four Prism modules: where they live, what they cover, how to run them.
+"""Static metadata for the five Prism modules: where they live, what they cover, how to run them.
 
 Nothing here computes anything actuarial. Each module's pipeline is a list of ``python -m`` calls
 into the upstream package's own public entry points. ``{data}`` and ``{out}`` in step arguments are
@@ -140,6 +140,21 @@ MODULES: tuple[Module, ...] = (
             Step("quarterly CSM close FY2026", "prism_csm.pipeline", ("--data", "{data}", "--year", "2026", "--out", "{out}")),
         ),
         repo="prism-csm-ifrs17-reconciler",
+    ),
+    Module(
+        key="life-aom",
+        name="Prism-AoM",
+        distribution="prism-aom",
+        import_name="prism_aom",
+        domain=LIFE,
+        scope="Life analysis of movement of the LRC (BEL, RA, CSM, LC) and CFO variance commentary",
+        standard="IFRS 17.40-52, 101-104, B96-B119",
+        doi=None,
+        pipeline=(
+            Step("synthetic step runs", "prism_aom.data_generator", ("--seed", "17", "--out", "{data}")),
+            Step("quarterly AoM close FY2026", "prism_aom.pipeline", ("--data", "{data}", "--year", "2026", "--out", "{out}")),
+        ),
+        repo="prism-aom",
     ),
     Module(
         key="pc-gross",
