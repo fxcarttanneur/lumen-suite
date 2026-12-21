@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "prism-suite"
-version = "0.1.0"
+version = "0.2.0"
 description = "Umbrella orchestrator, unified `prism` CLI and release bundler for the Prism actuarial close modules (IFRS 17 / Swiss Local GAAP)"
 readme = "README.md"
 requires-python = ">=3.11"

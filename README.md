@@ -112,7 +112,7 @@ are the gate. The run writes `suite_close_summary.json`:
 ```json
 {
   "suite": "prism-suite",
-  "suite_version": "0.1.0",
+  "suite_version": "0.2.0",
   "generated_at": "2026-12-18T18:30:00+00:00",
   "verify": true,
   "overall_status": "passed",
@@ -144,7 +144,7 @@ under `white-papers/<repo>/`. Git metadata, caches and build folders are left ou
 ```bash
 mkdir sources
 git clone https://github.com/fxcarttanneur/Prism-RI.git sources/Prism-RI
-prism bundle-docs --sources sources --out dist --version 0.1.0
+prism bundle-docs --sources sources --out dist --version 0.2.0
 ```
 
 ## Exit codes
