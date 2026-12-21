@@ -21,6 +21,20 @@ Life CSM and AoM logic (Prism-CSM, Prism-AoM) and P&C PAA/LIC logic (Prism-PC-Br
 packages. The registry enforces this: a package can belong to one domain only, and a module's
 pipeline may only call into its own package.
 
+## What it changes in the close
+
+For a composite insurer running all five modules, the modules' own documentation gives these figures ([details and sources](docs/close-kpis.md)):
+
+| KPI | Today | With Prism | Kind |
+| :-- | :-- | :-- | :-- |
+| Life CFO sign-off | WD13 | WD7, **6 working days earlier** | estimate |
+| Analyst hours per quarterly CSM close | 54 h | 7 h, **-87%** (188 h a year per entity) | estimate |
+| Life AoM waterfall assembly | 4.5 working days | under 2 hours | estimate |
+| P&C Combined Ratio walk and ceded close | 3 to 5 days, then 2 to 3 more | inside one close run, towards a **3-day P&C close** | target |
+| Machine time, all five modules | | **seconds** per close on the synthetic books | measured |
+
+Estimates and targets describe a typical manual close; no real close was observed to produce them. Machine times are measured.
+
 ## Install
 
 Python 3.11 or later.
