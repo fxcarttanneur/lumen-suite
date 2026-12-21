@@ -149,7 +149,7 @@ MODULES: tuple[Module, ...] = (
         domain=LIFE,
         scope="Life analysis of movement of the LRC (BEL, RA, CSM, LC) and CFO variance commentary",
         standard="IFRS 17.40-52, 101-104, B96-B119",
-        doi=None,
+        doi="10.5281/zenodo.25489079",
         pipeline=(
             Step("synthetic step runs", "prism_aom.data_generator", ("--seed", "17", "--out", "{data}")),
             Step("quarterly AoM close FY2026", "prism_aom.pipeline", ("--data", "{data}", "--year", "2026", "--out", "{out}")),

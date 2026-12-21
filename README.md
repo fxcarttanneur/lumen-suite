@@ -2,6 +2,8 @@
 
 One command line, one close run and one release archive for the five Prism actuarial close modules.
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25489089.svg)](https://doi.org/10.5281/zenodo.25489089) Releases of prism-suite are archived on Zenodo; cite all versions with [10.5281/zenodo.25489089](https://doi.org/10.5281/zenodo.25489089).
+
 `prism-suite` is an umbrella package. It holds no actuarial formulas, datasets or valuation engines
 of its own: it installs the five upstream repositories as dependencies, calls their public entry
 points in sequence, and writes a single close summary for the group. The suite itself uses only the
@@ -11,7 +13,7 @@ Python standard library.
 |---|---|---|---|---|---|
 | `life-expenses` | [Prism-17](https://github.com/fxcarttanneur/prism-17-ifrs17-expenses) | Life | GL expense attribution and two-stage step-down | IFRS 17.B65-B66 | [10.5281/zenodo.25092978](https://doi.org/10.5281/zenodo.25092978) |
 | `life-csm` | [Prism-CSM](https://github.com/fxcarttanneur/prism-csm-ifrs17-reconciler) | Life | CSM roll-forward (GMM and VFA) and FIS Prophet to SAP FPSL tie-out | IFRS 17.38-46, B96-B119 | [10.5281/zenodo.25410862](https://doi.org/10.5281/zenodo.25410862) |
-| `life-aom` | [Prism-AoM](https://github.com/fxcarttanneur/prism-aom) | Life | Analysis of movement of the LRC (BEL, RA, CSM, loss component) and CFO variance commentary, GMM and VFA | IFRS 17.40-52, 101-104, B96-B119 | to come |
+| `life-aom` | [Prism-AoM](https://github.com/fxcarttanneur/prism-aom) | Life | Analysis of movement of the LRC (BEL, RA, CSM, loss component) and CFO variance commentary, GMM and VFA | IFRS 17.40-52, 101-104, B96-B119 | [10.5281/zenodo.25489079](https://doi.org/10.5281/zenodo.25489079) |
 | `pc-gross` | [Prism-PC-Bridge](https://github.com/fxcarttanneur/Prism-PC-Bridge) | P&C | Gross Swiss Local GAAP (CO/FINMA) to IFRS 17 PAA combined ratio walk | IFRS 17.53-59, LIC | [10.5281/zenodo.25380818](https://doi.org/10.5281/zenodo.25380818) |
 | `pc-net` | [Prism-RI](https://github.com/fxcarttanneur/Prism-RI) | P&C | Reinsurance held and gross-to-net close bridge | IFRS 17.60-70A | [10.5281/zenodo.25393819](https://doi.org/10.5281/zenodo.25393819) |
 
@@ -76,7 +78,7 @@ MODULE          REPOSITORY        VERSION         DOMAIN DOI
 --------------------------------------------------------------------------------
 life-expenses   Prism-17          not installed   Life   10.5281/zenodo.25092978
 life-csm        Prism-CSM         not installed   Life   10.5281/zenodo.25410862
-life-aom        Prism-AoM         not installed   Life   -
+life-aom        Prism-AoM         not installed   Life   10.5281/zenodo.25489079
 pc-gross        Prism-PC-Bridge   0.1.0           P&C    10.5281/zenodo.25380818
 pc-net          Prism-RI          0.1.0           P&C    10.5281/zenodo.25393819
 
