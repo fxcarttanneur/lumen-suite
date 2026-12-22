@@ -1,4 +1,4 @@
-"""Static metadata for the five Lumen modules: where they live, what they cover, how to run them.
+"""Static metadata for the six Lumen modules: where they live, what they cover, how to run them.
 
 Nothing here computes anything actuarial. Each module's pipeline is a list of ``python -m`` calls
 into the upstream package's own public entry points. ``{data}`` and ``{out}`` in step arguments are
@@ -155,6 +155,21 @@ MODULES: tuple[Module, ...] = (
             Step("quarterly AoM close FY2026", "lumen_aom.pipeline", ("--data", "{data}", "--year", "2026", "--out", "{out}")),
         ),
         repo="lumen-aom",
+    ),
+    Module(
+        key="life-bridge",
+        name="Lumen-Life-Bridge",
+        distribution="lumen-life-bridge",
+        import_name="lumen_life_bridge",
+        domain=LIFE,
+        scope="Life Swiss statutory (CO/FINMA) to IFRS 17 equity and profit bridge, GMM and VFA",
+        standard="IFRS 17.33-47, 88, B119; CO, AVO-FINMA",
+        doi=None,  # set after the first Zenodo release
+        pipeline=(
+            Step("synthetic statutory extracts", "lumen_life_bridge.data_generator", ("--seed", "17", "--out", "{data}")),
+            Step("dual-basis close FY2026", "lumen_life_bridge.pipeline", ("--data", "{data}", "--year", "2026", "--out", "{out}")),
+        ),
+        repo="lumen-life-bridge",
     ),
     Module(
         key="pc-gross",

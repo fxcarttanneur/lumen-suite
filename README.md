@@ -1,11 +1,11 @@
 # lumen-suite
 
-One command line, one close run and one release archive for the five Lumen actuarial close modules. The suite and its modules were called Prism until December 2026. The command is now `lumen` instead of `prism`.
+One command line, one close run and one release archive for the six Lumen actuarial close modules. The suite and its modules were called Prism until December 2026. The command is now `lumen` instead of `prism`.
 
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25489089.svg)](https://doi.org/10.5281/zenodo.25489089) Releases of lumen-suite are archived on Zenodo; cite all versions with [10.5281/zenodo.25489089](https://doi.org/10.5281/zenodo.25489089).
 
 `lumen-suite` is an umbrella package. It holds no actuarial formulas, datasets or valuation engines
-of its own: it installs the five upstream repositories as dependencies, calls their public entry
+of its own: it installs the six upstream repositories as dependencies, calls their public entry
 points in sequence, and writes a single close summary for the group. The suite itself uses only the
 Python standard library.
 
@@ -14,16 +14,17 @@ Python standard library.
 | `life-expenses` | [Lumen-17](https://github.com/fxcarttanneur/lumen-17-ifrs17-expenses) | Life | GL expense attribution and two-stage step-down | IFRS 17.B65-B66 | [10.5281/zenodo.25092978](https://doi.org/10.5281/zenodo.25092978) |
 | `life-csm` | [Lumen-CSM](https://github.com/fxcarttanneur/lumen-csm-ifrs17-reconciler) | Life | CSM roll-forward (GMM and VFA) and FIS Prophet to SAP FPSL tie-out | IFRS 17.38-46, B96-B119 | [10.5281/zenodo.25410862](https://doi.org/10.5281/zenodo.25410862) |
 | `life-aom` | [Lumen-AoM](https://github.com/fxcarttanneur/lumen-aom) | Life | Analysis of movement of the LRC (BEL, RA, CSM, loss component) and CFO variance commentary, GMM and VFA | IFRS 17.40-52, 101-104, B96-B119 | [10.5281/zenodo.25489079](https://doi.org/10.5281/zenodo.25489079) |
+| `life-bridge` | [Lumen-Life-Bridge](https://github.com/fxcarttanneur/lumen-life-bridge) | Life | Swiss statutory (CO/FINMA) to IFRS 17 equity and profit bridge, GMM and VFA | IFRS 17.33-47, 88, B119; CO, AVO-FINMA | pending |
 | `pc-gross` | [Lumen-PC-Bridge](https://github.com/fxcarttanneur/Lumen-PC-Bridge) | P&C | Gross Swiss Local GAAP (CO/FINMA) to IFRS 17 PAA combined ratio walk | IFRS 17.53-59, LIC | [10.5281/zenodo.25380818](https://doi.org/10.5281/zenodo.25380818) |
 | `pc-net` | [Lumen-RI](https://github.com/fxcarttanneur/Lumen-RI) | P&C | Reinsurance held and gross-to-net close bridge | IFRS 17.60-70A | [10.5281/zenodo.25393819](https://doi.org/10.5281/zenodo.25393819) |
 
-Life CSM and AoM logic (Lumen-CSM, Lumen-AoM) and P&C PAA/LIC logic (Lumen-PC-Bridge, Lumen-RI) stay in separate
+Life logic (Lumen-CSM, Lumen-AoM, Lumen-Life-Bridge) and P&C PAA/LIC logic (Lumen-PC-Bridge, Lumen-RI) stay in separate
 packages. The registry enforces this: a package can belong to one domain only, and a module's
 pipeline may only call into its own package.
 
 ## What it changes in the close
 
-For a composite insurer running all five modules, the modules' own documentation gives these figures ([details and sources](docs/close-kpis.md)):
+For a composite insurer running all six modules, the modules' own documentation gives these figures ([details and sources](docs/close-kpis.md)):
 
 | KPI | Today | With Lumen | Kind |
 | :-- | :-- | :-- | :-- |
@@ -31,7 +32,7 @@ For a composite insurer running all five modules, the modules' own documentation
 | Analyst hours per quarterly CSM close | 54 h | 7 h, **-87%** (188 h a year per entity) | estimate |
 | Life AoM waterfall assembly | 4.5 working days | under 2 hours | estimate |
 | P&C Combined Ratio walk and ceded close | 3 to 5 days, then 2 to 3 more | inside one close run, towards a **3-day P&C close** | target |
-| Machine time, all five modules | | **seconds** per close on the synthetic books | measured |
+| Machine time, all six modules | | **seconds** per close on the synthetic books | measured |
 
 Estimates and targets describe a typical manual close; no real close was observed to produce them. Machine times are measured.
 
@@ -39,7 +40,7 @@ Estimates and targets describe a typical manual close; no real close was observe
 
 Python 3.11 or later.
 
-**Everything** (the CLI plus all five modules, pulled from GitHub):
+**Everything** (the CLI plus all six modules, pulled from GitHub):
 
 ```bash
 git clone https://github.com/fxcarttanneur/lumen-suite.git
@@ -73,7 +74,7 @@ folder through the package's install record.
 
 ```text
 lumen status [--json]
-lumen run {life-expenses,life-csm,life-aom,pc-gross,pc-net,all} [--verify] [--workdir DIR] [--summary FILE] [--strict]
+lumen run {life-expenses,life-csm,life-aom,life-bridge,pc-gross,pc-net,all} [--verify] [--workdir DIR] [--summary FILE] [--strict]
 lumen verify [--strict]
 lumen bundle-docs --sources DIR [--rendered DIR] [--out DIR] [--version X.Y.Z]
 lumen --version
@@ -83,7 +84,7 @@ lumen --version
 
 ### `lumen status`
 
-Lists the five modules with installed version, domain, scope, accounting references and DOI. Missing
+Lists the six modules with installed version, domain, scope, accounting references and DOI. Missing
 modules are listed with the `pip install` line that adds them. It never fails because a module is
 absent. `--json` prints the same as machine-readable JSON.
 
@@ -93,12 +94,15 @@ MODULE          REPOSITORY        VERSION         DOMAIN DOI
 life-expenses   Lumen-17          not installed   Life   10.5281/zenodo.25092978
 life-csm        Lumen-CSM         not installed   Life   10.5281/zenodo.25410862
 life-aom        Lumen-AoM         not installed   Life   10.5281/zenodo.25489079
+life-bridge     Lumen-Life-Bridge not installed   Life   pending
 pc-gross        Lumen-PC-Bridge   0.1.0           P&C    10.5281/zenodo.25380818
 pc-net          Lumen-RI          0.1.0           P&C    10.5281/zenodo.25393819
 
-2 of 4 modules installed. To add the missing ones:
+2 of 6 modules installed. To add the missing ones:
   pip install "lumen17 @ git+https://github.com/fxcarttanneur/lumen-17-ifrs17-expenses.git"
   pip install "lumen-csm @ git+https://github.com/fxcarttanneur/lumen-csm-ifrs17-reconciler.git"
+  pip install "lumen-aom @ git+https://github.com/fxcarttanneur/lumen-aom.git"
+  pip install "lumen-life-bridge @ git+https://github.com/fxcarttanneur/lumen-life-bridge.git"
 ```
 
 ### `lumen run <module>`
@@ -111,6 +115,7 @@ package's own entry point, so modules never share state:
 | `life-expenses` | `lumen17.data_generator --year 2026 --seed 17 --out <data>`, then `lumen17.pipeline --data <data> --year 2026 --out <outputs>` (12 monthly close packs) |
 | `life-csm` | `lumen_csm.data_generator --year 2026 --seed 17 --out <data>`, then `lumen_csm.pipeline --data <data> --year 2026 --out <outputs>` (four quarterly Audit Packs, CTRL-01..12) |
 | `life-aom` | `lumen_aom.data_generator --seed 17 --out <data>`, then `lumen_aom.pipeline --data <data> --year 2026 --out <outputs>` (four quarterly Audit Packs, AOM-01..10) |
+| `life-bridge` | `lumen_life_bridge.data_generator --seed 17 --out <data>`, then `lumen_life_bridge.pipeline --data <data> --year 2026 --out <outputs>` (four quarterly Audit Packs, BRG-01..10) |
 | `pc-gross` | `lumen_pc.data_generator --out <data>`, then `lumen_pc.bridge_reconciler --data <data> --out <outputs>` (CTL-01..08, audit pack) |
 | `pc-net` | `lumen_ri.data_generator --data-dir <data>`, then `lumen_ri.ri_bridge --data-dir <data> --out-dir <outputs>` (CTL-01..08, audit pack) |
 
@@ -128,7 +133,7 @@ are the gate. The run writes `suite_close_summary.json`:
 ```json
 {
   "suite": "lumen-suite",
-  "suite_version": "0.2.0",
+  "suite_version": "0.3.0",
   "generated_at": "2026-12-18T18:30:00+00:00",
   "verify": true,
   "overall_status": "passed",
@@ -160,7 +165,7 @@ under `white-papers/<repo>/`. Git metadata, caches and build folders are left ou
 ```bash
 mkdir sources
 git clone https://github.com/fxcarttanneur/Lumen-RI.git sources/Lumen-RI
-lumen bundle-docs --sources sources --out dist --version 0.2.0
+lumen bundle-docs --sources sources --out dist --version 0.3.0
 ```
 
 ## Exit codes
@@ -184,8 +189,8 @@ lumen bundle-docs --sources sources --out dist --version 0.2.0
 
 ## Release bundle
 
-`.github/workflows/bundle_release.yml` runs on a `v*` tag or by hand. It clones the five
-repositories (Lumen-17 lives at `lumen-17-ifrs17-expenses`, Lumen-CSM at `lumen-csm-ifrs17-reconciler`, Lumen-AoM at `lumen-aom`), renders Quarto documents and each module's `docs/white-paper.md` and chapter set with
+`.github/workflows/bundle_release.yml` runs on a `v*` tag or by hand. It clones the six
+repositories (Lumen-17 lives at `lumen-17-ifrs17-expenses`, Lumen-CSM at `lumen-csm-ifrs17-reconciler`, Lumen-AoM at `lumen-aom`, Lumen-Life-Bridge at `lumen-life-bridge`), renders Quarto documents and each module's `docs/white-paper.md` and chapter set with
 Pandoc (HTML and DOCX), builds the zip with `lumen bundle-docs`, and attaches
 `lumen-suite-vX.Y.Z-complete.zip` to the GitHub Release. Turn on the Zenodo GitHub integration for
 this repository and every release is archived with its own DOI.
@@ -203,7 +208,7 @@ pytest -v
 ```
 
 The tests never run the real upstream pipelines. A throwaway package stands in for a module, so the
-suite passes the same way with zero, some or all five modules installed. They cover the registry,
+suite passes the same way with zero, some or all six modules installed. They cover the registry,
 every CLI command, missing-module handling, a mixed pass/fail/skip run with its summary JSON, the
 pytest gate runner and the release zip.
 

@@ -1,4 +1,4 @@
-# What the five modules change in a composite insurer's close
+# What the six modules change in a composite insurer's close
 
 This page gathers, for an insurer that writes both life and P&C business, the close figures that each Lumen module documents for itself. It adds no new figure: every number below is quoted from the module it names, with a link to the page that derives it.
 
@@ -16,6 +16,7 @@ Two kinds of number are kept apart, as in every module:
 | Life AoM waterfall assembly | 4.5 working days | under 2 hours | **about 4 working days** | estimate | [Lumen-AoM, section 5.2](https://github.com/fxcarttanneur/lumen-aom/blob/main/docs/05-close-acceleration.md) |
 | Variance drill-down and audit queries | 2 working days | real time | **2 working days** | estimate | [Lumen-AoM, section 5.2](https://github.com/fxcarttanneur/lumen-aom/blob/main/docs/05-close-acceleration.md) |
 | Team time, data preparation : analysis | 80% : 20% | 15% : 85% | **analysis share x4** | estimate | [Lumen-AoM, section 5.2](https://github.com/fxcarttanneur/lumen-aom/blob/main/docs/05-close-acceleration.md) |
+| Life sign-off on the statutory and IFRS 17 results together | WD12 | WD8 | **4 working days** | estimate | [Lumen-Life-Bridge, chapter 5](https://github.com/fxcarttanneur/lumen-life-bridge/blob/main/docs/05-close-acceleration.md) |
 | P&C gross Combined Ratio walk (Local GAAP to IFRS 17) | 3 to 5 days after the figures are final | produced by the close run; about 3 days for the whole dual-ledger close | **walk no longer rebuilt afterwards** | target | [Lumen-PC-Bridge, chapter 5](https://github.com/fxcarttanneur/lumen-pc-bridge/blob/main/docs/05-close-acceleration-dag.md) |
 | P&C ceded (reinsurance) close | 2 to 3 more days after the gross lock | runs in the same pass as the gross close | **2 to 3 days off the critical path** | target | [Lumen-RI, chapter 5](https://github.com/fxcarttanneur/lumen-ri/blob/main/docs/05-close-acceleration-dag.md) |
 | Expense attribution (IFRS 17.B65-B66) | monthly, in linked spreadsheets | closed by CI on WD3, reviewed WD3 to WD4 | **review, not rebuild** | target | [Lumen-17, operations](https://github.com/fxcarttanneur/lumen-17-ifrs17-expenses/blob/main/docs/operations.md) |
@@ -29,14 +30,15 @@ Read together, for a composite insurer: the life sign-off moves from about WD13 
 | Lumen-17 | a full year of monthly expense closes | about 4 s | [README](https://github.com/fxcarttanneur/lumen-17-ifrs17-expenses#readme) |
 | Lumen-CSM | one quarterly close, 27 groups, extracts to locked pack | 0.51 to 0.53 s (year: 2.08 s) | [white paper, section 4.1](https://github.com/fxcarttanneur/lumen-csm-ifrs17-reconciler/blob/main/docs/white_paper.md) |
 | Lumen-AoM | one quarterly AoM close, 30 groups, Excel included | 253 to 317 ms (year: 1.45 s) | [chapter 5](https://github.com/fxcarttanneur/lumen-aom/blob/main/docs/05-close-acceleration.md) |
+| Lumen-Life-Bridge | one quarterly dual-basis close, 17 groups, Excel included | 24 to 27 ms (year: 0.13 s) | [chapter 5](https://github.com/fxcarttanneur/lumen-life-bridge/blob/main/docs/05-close-acceleration.md) |
 | Lumen-PC-Bridge | the dual-ledger close and Combined Ratio walk | about 1 s | [README](https://github.com/fxcarttanneur/lumen-pc-bridge#readme) |
 | Lumen-RI | Q1 to Q4 close, valuation, bridge and 3,020 control checks | a few seconds | [chapter 5](https://github.com/fxcarttanneur/lumen-ri/blob/main/docs/05-close-acceleration-dag.md) |
 
-`lumen run all --verify` runs the five in sequence. The arithmetic, the reconciliations and the first drafts of commentary take seconds, not days; on a real book, reading the source systems' extracts will dominate. Run times at the scale of a real book have not been measured.
+`lumen run all --verify` runs the six in sequence. The arithmetic, the reconciliations and the first drafts of commentary take seconds, not days; on a real book, reading the source systems' extracts will dominate. Run times at the scale of a real book have not been measured.
 
 ## Control evidence, every close
 
-Every module turns its reconciliation into controls that run on every close, so a break blocks the close instead of being found afterwards: twelve controls in Lumen-CSM, ten in Lumen-AoM (including a tie of the CSM and loss component to Lumen-CSM to the cent), eight control gates each in Lumen-PC-Bridge and Lumen-RI, and the attribution controls of Lumen-17. Each module's seeded incidents are each stopped by a single control.
+Every module turns its reconciliation into controls that run on every close, so a break blocks the close instead of being found afterwards: twelve controls in Lumen-CSM, ten in Lumen-AoM (including a tie of the CSM and loss component to Lumen-CSM to the cent), ten in Lumen-Life-Bridge (equity and profit bridges with no balancing item), eight control gates each in Lumen-PC-Bridge and Lumen-RI, and the attribution controls of Lumen-17. Each module's seeded incidents are each stopped by a single control.
 
 ## Limits
 

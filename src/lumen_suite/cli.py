@@ -1,7 +1,7 @@
 """The unified ``lumen`` command.
 
     lumen status [--json]
-    lumen run {life-expenses,life-csm,life-aom,pc-gross,pc-net,all} [--verify] [--workdir DIR] [--summary FILE]
+    lumen run {life-expenses,life-csm,life-aom,life-bridge,pc-gross,pc-net,all} [--verify] [--workdir DIR] [--summary FILE]
     lumen verify
     lumen bundle-docs --sources DIR [--rendered DIR] [--out DIR] [--version X.Y.Z]
 

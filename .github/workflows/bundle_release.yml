@@ -1,7 +1,7 @@
 name: Bundle release
 
 # Builds lumen-suite-vX.Y.Z-complete.zip: the source, docs, JupyterLite builds and notebooks of all
-# four Lumen modules plus their compiled white papers, attached to a GitHub Release. With the
+# six Lumen modules plus their compiled white papers, attached to a GitHub Release. With the
 # Zenodo GitHub integration switched on for this repository, each release is archived with a DOI.
 
 on:
@@ -45,13 +45,13 @@ jobs:
       - name: Install Quarto
         uses: quarto-dev/quarto-actions/setup@v2
 
-      - name: Clone the five module repositories
+      - name: Clone the six module repositories
         env:
           GH_TOKEN: ${{ secrets.LUMEN_REPOS_TOKEN || secrets.PRISM_REPOS_TOKEN }}
         run: |
           mkdir -p sources
           # <folder name>:<GitHub repository> for each module
-          for pair in Lumen-17:lumen-17-ifrs17-expenses Lumen-CSM:lumen-csm-ifrs17-reconciler Lumen-AoM:lumen-aom Lumen-PC-Bridge:Lumen-PC-Bridge Lumen-RI:Lumen-RI; do
+          for pair in Lumen-17:lumen-17-ifrs17-expenses Lumen-CSM:lumen-csm-ifrs17-reconciler Lumen-AoM:lumen-aom Lumen-Life-Bridge:lumen-life-bridge Lumen-PC-Bridge:Lumen-PC-Bridge Lumen-RI:Lumen-RI; do
             name="${pair%%:*}"; repo="${pair#*:}"
             if [ -n "$GH_TOKEN" ]; then url="https://x-access-token:${GH_TOKEN}@github.com/fxcarttanneur/${repo}.git"
             else url="https://github.com/fxcarttanneur/${repo}.git"; fi
