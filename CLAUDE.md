@@ -6,7 +6,8 @@
   2. `Lumen-CSM` — Life insurance GMM CSM projection & unlocking
   3. `Lumen-PC-Bridge` — Gross P&C Local GAAP (Swiss CO/FINMA) ↔ IFRS 17 Combined Ratio walk
   4. `Lumen-RI` — P&C Reinsurance Held (`IFRS 17.60–70A`) & Gross-to-Net close bridge
-- **Zero Code Duplication:** Do **not** copy actuarial formulas, datasets, or valuation engines from the four upstream repos into `lumen-suite`. Instead, install them via Git/PyPI dependencies in `pyproject.toml` and invoke their public entry points cleanly.
+- **Editions:** `lumen-suite` and `Lumen-17` are free and public. `Lumen-CSM`, `Lumen-AoM`, `Lumen-Life-Bridge`, `Lumen-PC-Bridge` and `Lumen-RI` are commercial, in private repositories (`tier=COMMERCIAL` in `registry.py`). This repository, its CI logs, artifacts and releases are public: never add a commercial module to `dependencies`, print its output in CI, or bundle it into a release.
+- **Zero Code Duplication:** Do **not** copy actuarial formulas, datasets, or valuation engines from the four upstream repos into `lumen-suite`. Instead, install Lumen-17 via the Git dependency in `pyproject.toml`, detect the commercial modules when installed, and invoke their public entry points cleanly.
 - **Strict Domain Separation:** Never mix Life GMM logic (`Lumen-CSM`) with P&C PAA/LIC logic (`Lumen-PC-Bridge`, `Lumen-RI`).
 
 ## 2. Repository Structure to Generate
@@ -14,7 +15,7 @@
 lumen-suite/
 ├── .github/workflows/
 │   ├── ci.yml                     # Smoke-tests CLI orchestration across all 4 modules
-│   └── bundle_release.yml         # Downloads all 4 repos, renders white papers, and builds a single .zip release
+│   └── bundle_release.yml         # Clones Lumen-17 only, renders its docs, and builds the public community .zip
 ├── src/lumen_suite/
 │   ├── __init__.py
 │   ├── registry.py                # Metadata, GitHub URLs, Zenodo DOIs & module entry points
@@ -39,7 +40,7 @@ lumen-suite/
   - `lumen run all --verify` — Runs all installed pipelines in sequence, executes their `pytest` control gates, and writes a unified `suite_close_summary.json`.
 - **GitHub Actions Release Bundler (`.github/workflows/bundle_release.yml`):**
   - Triggered on version tags (`v*`) or `workflow_dispatch`.
-  - Clones `Lumen-17`, `Lumen-CSM`, `Lumen-PC-Bridge`, and `Lumen-RI` from `https://github.com`, compiles available Markdown/Quarto documentation via Pandoc, packages all source code, JupyterLite notebooks, and compiled white papers into `lumen-suite-vX.Y.Z-complete.zip`, and attaches it to a GitHub Release (ready for Zenodo archival).
+  - Clones `Lumen-17` only, compiles its Markdown/Quarto documentation via Pandoc, packages its source code, JupyterLite notebooks and compiled documentation into `lumen-suite-vX.Y.Z-community.zip`, and attaches it to a GitHub Release (ready for Zenodo archival).
 
 ## 4. Verification Commands
 ```bash

@@ -3,7 +3,7 @@
     lumen status [--json]
     lumen run {life-expenses,life-csm,life-aom,life-bridge,pc-gross,pc-net,all} [--verify] [--workdir DIR] [--summary FILE]
     lumen verify
-    lumen bundle-docs --sources DIR [--rendered DIR] [--out DIR] [--version X.Y.Z]
+    lumen bundle-docs --sources DIR [--rendered DIR] [--out DIR] [--version X.Y.Z] [--include-commercial]
 
 Exit codes: 0 success, 1 a pipeline or check failed, 2 usage error or module not installed.
 """
@@ -27,7 +27,8 @@ def _status_rows() -> list[dict]:
         rows.append({
             "key": m.key, "name": m.name, "distribution": m.distribution, "installed": v is not None,
             "version": v, "domain": m.domain, "scope": m.scope, "standard": m.standard,
-            "repository": m.repo_url, "doi": m.doi, "doi_url": m.doi_url, "install": m.install_hint,
+            "tier": m.tier, "repository": None if m.is_commercial else m.repo_url, "documentation": m.docs_url,
+            "listing": m.listing_url, "doi": m.doi, "doi_url": m.doi_url, "install": m.install_hint,
         })
     return rows
 
@@ -38,20 +39,23 @@ def cmd_status(args: argparse.Namespace) -> int:
         print(json.dumps({"suite_version": __version__, "modules": rows}, indent=2))
         return EXIT_OK
     print(f"lumen-suite {__version__}\n")
-    header = f"{'MODULE':<15} {'REPOSITORY':<17} {'VERSION':<15} {'DOMAIN':<6} DOI"
+    header = f"{'MODULE':<15} {'REPOSITORY':<17} {'VERSION':<15} {'DOMAIN':<6} {'EDITION':<10} DOI"
     print(header)
     print("-" * len(header) + "-" * 20)
     for r in rows:
         version = r["version"] or "not installed"
-        print(f"{r['key']:<15} {r['name']:<17} {version:<15} {r['domain']:<6} {r['doi'] or 'pending'}")
+        print(f"{r['key']:<15} {r['name']:<17} {version:<15} {r['domain']:<6} {r['tier']:<10} {r['doi'] or 'pending'}")
         print(f"{'':<15} {r['scope']} [{r['standard']}]")
     missing = [r for r in rows if not r["installed"]]
     print()
     if missing:
-        print(f"{len(rows) - len(missing)} of {len(rows)} modules installed. To add the missing ones:")
-        for r in missing:
-            print(f"  {r['install']}")
-        print('Or install everything at once from this folder:  pip install -e ".[dev]"')
+        print(f"{len(rows) - len(missing)} of {len(rows)} modules installed.")
+        for tier, title in ((registry.OPEN, "Free / Open Core"), (registry.COMMERCIAL, "Commercial")):
+            group = [r for r in missing if r["tier"] == tier]
+            if group:
+                print(f"\n{title}:")
+                for r in group:
+                    print(f"  {r['key']:<14} {r['install']}")
     else:
         print(f"All {len(rows)} modules installed.")
     return EXIT_OK
@@ -62,14 +66,14 @@ def cmd_run(args: argparse.Namespace) -> int:
     if args.module == "all":
         modules = registry.MODULES
         if not any(m.is_installed() for m in modules):
-            print("No Lumen module is installed, so there is nothing to run. Install them with:")
+            print("No Lumen module is installed, so there is nothing to run. How to get them:")
             for m in modules:
-                print(f"  {m.install_hint}")
+                print(f"  {m.key:<14} {m.install_hint}")
     else:
         module = registry.get(args.module)
         if not module.is_installed():
             print(f"{module.name} ({module.key}) is not installed.\n"
-                  f"Install it with:\n  {module.install_hint}\n"
+                  f"How to get it:\n  {module.install_hint}\n"
                   f"Then run `lumen status` to confirm.", file=sys.stderr)
             return EXIT_USAGE
         modules = (module,)
@@ -122,9 +126,12 @@ def cmd_bundle_docs(args: argparse.Namespace) -> int:
         print(f"Source folder {sources} does not exist. Clone the module repositories into it first, e.g.:",
               file=sys.stderr)
         for m in registry.MODULES:
+            if m.is_commercial and not args.include_commercial:
+                continue
             print(f"  git clone {m.repo_url}.git {sources / m.name}", file=sys.stderr)
         return EXIT_USAGE
-    zpath, manifest = orchestrator.bundle(sources, args.out, args.version, args.rendered)
+    zpath, manifest = orchestrator.bundle(sources, args.out, args.version, args.rendered,
+                                         include_commercial=args.include_commercial)
     bundled = sum(e["status"] == "bundled" for e in manifest["modules"])
     print(f"\nBundle written to {zpath} ({bundled} of {len(manifest['modules'])} modules)")
     return EXIT_OK
@@ -133,7 +140,7 @@ def cmd_bundle_docs(args: argparse.Namespace) -> int:
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
         prog="lumen",
-        description="Unified CLI for the Lumen close modules: Lumen-17, Lumen-CSM, Lumen-PC-Bridge and Lumen-RI.",
+        description="Unified CLI for the six Lumen close modules: Lumen-17 (free) and five commercial modules.",
     )
     p.add_argument("--version", action="version", version=f"lumen-suite {__version__}")
     sub = p.add_subparsers(dest="command", metavar="COMMAND")
@@ -161,6 +168,8 @@ def build_parser() -> argparse.ArgumentParser:
     b.add_argument("--rendered", default=None, help="folder of compiled white papers, as <repo name>/<file>")
     b.add_argument("--out", default="dist", help="output folder (default: dist)")
     b.add_argument("--version", default=None, help="release version for the zip name (default: suite version)")
+    b.add_argument("--include-commercial", action="store_true",
+                   help="also package the commercial modules; never publish the resulting zip")
     b.set_defaults(func=cmd_bundle_docs)
     return p
 
