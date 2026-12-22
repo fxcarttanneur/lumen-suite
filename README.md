@@ -162,7 +162,7 @@ stay inside their own package) and that every installed module's entry points ca
 ### `lumen bundle-docs`
 
 Packages cloned module repositories into `lumen-suite-vX.Y.Z-community.zip`: per module its README,
-licence, citation file, `pyproject.toml`, `src/`, `docs/`, `notebooks/`, `lite/` (JupyterLite),
+licence, `pyproject.toml`, source code, `docs/`, `notebooks/`, `lite/` (JupyterLite),
 `data/`, `tests/`, `governance/` and `scripts/`, plus any compiled white papers from `--rendered`
 under `white-papers/<module>/`. Git metadata, caches and build folders are left out. A
 `MANIFEST.json` in the zip lists each module's DOI, file count and status.

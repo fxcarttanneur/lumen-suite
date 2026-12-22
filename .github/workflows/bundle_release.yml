@@ -4,7 +4,7 @@ name: Bundle release
 # free module, Lumen-17, plus its compiled documentation, attached to a public GitHub Release. The
 # five commercial modules must never be cloned here: releases and artifacts of this repository are
 # public, so bundling them would publish their source code. With the Zenodo GitHub integration
-# switched on for this repository, each release is archived with a DOI.
+# switched on for this repository, each release is archived there with the metadata in .zenodo.json.
 
 on:
   push:
