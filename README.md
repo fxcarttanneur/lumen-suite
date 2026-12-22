@@ -15,7 +15,7 @@ Python standard library.
 close from the command line on synthetic data.
 
 **Commercial.** Lumen-CSM, Lumen-AoM, Lumen-Life-Bridge, Lumen-PC-Bridge and Lumen-RI are
-commercial AI Skill and Python module packages, not on sale yet. Their documentation is public. The
+commercial and not part of this edition. The suite runs them when they are installed. The
 versions released before the change, in December 2026, stay under the MIT licence and stay archived
 on Zenodo under the DOIs below.
 
@@ -94,7 +94,7 @@ lumen --version
 
 Lists the six modules with installed version, domain, edition, scope, accounting references and DOI.
 A missing free module is listed with the `pip install` line that adds it, a missing commercial one
-with the page that describes it. It never fails because a module is
+with a short notice. It never fails because a module is
 absent. `--json` prints the same as machine-readable JSON.
 
 ```text
@@ -119,11 +119,11 @@ Free / Open Core:
   life-expenses  pip install "lumen17 @ git+https://github.com/fxcarttanneur/lumen-17-ifrs17-expenses.git"
 
 Commercial:
-  life-csm       Commercial AI Skill & Python module, not on sale yet -> https://fx-cart-tanneur.gitbook.io/fx-cart-tanneur-docs/lumen-csm
-  life-aom       Commercial AI Skill & Python module, not on sale yet -> https://fx-cart-tanneur.gitbook.io/fx-cart-tanneur-docs/lumen-aom
-  life-bridge    Commercial AI Skill & Python module, not on sale yet -> https://fx-cart-tanneur.gitbook.io/fx-cart-tanneur-docs/lumen-life-bridge
-  pc-gross       Commercial AI Skill & Python module, not on sale yet -> https://fx-cart-tanneur.gitbook.io/fx-cart-tanneur-docs/lumen-pc-bridge
-  pc-net         Commercial AI Skill & Python module, not on sale yet -> https://fx-cart-tanneur.gitbook.io/fx-cart-tanneur-docs/lumen-ri
+  life-csm       Commercial module, not part of the free edition
+  life-aom       Commercial module, not part of the free edition
+  life-bridge    Commercial module, not part of the free edition
+  pc-gross       Commercial module, not part of the free edition
+  pc-net         Commercial module, not part of the free edition
 ```
 
 ### `lumen run <module>`
