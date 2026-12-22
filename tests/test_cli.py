@@ -126,11 +126,8 @@ def test_install_hint_depends_on_edition():
         'pip install "lumen17 @ git+https://github.com/fxcarttanneur/lumen-17-ifrs17-expenses.git"')
     for m in registry.MODULES:
         if m.is_commercial:
-            assert "pip install" not in m.install_hint and "github.com" not in m.install_hint
-    csm = registry.get("life-csm")
-    assert replace(csm, listing_url=None).install_hint.endswith(f"not on sale yet -> {csm.docs_url}")
-    assert replace(csm, listing_url="https://example.com/csm").install_hint == (
-        "Available as commercial AI Skill & Python module -> https://example.com/csm")
+            # No link: the free repository and the commercial product are kept separate.
+            assert m.install_hint == "Commercial module, not part of the free edition"
 
 
 def test_integrity_catches_unknown_tier():

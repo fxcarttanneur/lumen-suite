@@ -6,7 +6,7 @@
   2. `Lumen-CSM` — Life insurance GMM CSM projection & unlocking
   3. `Lumen-PC-Bridge` — Gross P&C Local GAAP (Swiss CO/FINMA) ↔ IFRS 17 Combined Ratio walk
   4. `Lumen-RI` — P&C Reinsurance Held (`IFRS 17.60–70A`) & Gross-to-Net close bridge
-- **Editions:** `lumen-suite` and `Lumen-17` are free and public. `Lumen-CSM`, `Lumen-AoM`, `Lumen-Life-Bridge`, `Lumen-PC-Bridge` and `Lumen-RI` are commercial, in private repositories (`tier=COMMERCIAL` in `registry.py`). This repository, its CI logs, artifacts and releases are public: never add a commercial module to `dependencies`, print its output in CI, or bundle it into a release.
+- **Editions:** `lumen-suite` and `Lumen-17` are free and public. `Lumen-CSM`, `Lumen-AoM`, `Lumen-Life-Bridge`, `Lumen-PC-Bridge` and `Lumen-RI` are commercial, in private repositories (`tier=COMMERCIAL` in `registry.py`). This repository, its CI logs, artifacts and releases are public: never add a commercial module to `dependencies`, link to a sales page, print its output in CI, or bundle it into a release.
 - **Zero Code Duplication:** Do **not** copy actuarial formulas, datasets, or valuation engines from the four upstream repos into `lumen-suite`. Instead, install Lumen-17 via the Git dependency in `pyproject.toml`, detect the commercial modules when installed, and invoke their public entry points cleanly.
 - **Strict Domain Separation:** Never mix Life GMM logic (`Lumen-CSM`) with P&C PAA/LIC logic (`Lumen-PC-Bridge`, `Lumen-RI`).
 

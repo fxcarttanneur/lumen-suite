@@ -27,8 +27,8 @@ def _status_rows() -> list[dict]:
         rows.append({
             "key": m.key, "name": m.name, "distribution": m.distribution, "installed": v is not None,
             "version": v, "domain": m.domain, "scope": m.scope, "standard": m.standard,
-            "tier": m.tier, "repository": None if m.is_commercial else m.repo_url, "documentation": m.docs_url,
-            "listing": m.listing_url, "doi": m.doi, "doi_url": m.doi_url, "install": m.install_hint,
+            "tier": m.tier, "repository": None if m.is_commercial else m.repo_url,
+            "doi": m.doi, "doi_url": m.doi_url, "install": m.install_hint,
         })
     return rows
 

@@ -17,14 +17,13 @@ from urllib.parse import unquote, urlparse
 
 GITHUB_OWNER = "fxcarttanneur"
 GITHUB_BASE = f"https://github.com/{GITHUB_OWNER}"
-DOCS_BASE = "https://fx-cart-tanneur.gitbook.io/fx-cart-tanneur-docs"
 
 LIFE = "Life"
 PC = "P&C"
 DOMAINS = (LIFE, PC)
 
 OPEN = "open"              # free, public repository
-COMMERCIAL = "commercial"  # private repository, sold as an AI Skill and Python module
+COMMERCIAL = "commercial"  # private repository, not part of the free edition
 TIERS = (OPEN, COMMERCIAL)
 
 
@@ -53,7 +52,6 @@ class Module:
     pipeline: tuple[Step, ...] = field(default_factory=tuple)
     repo: str | None = None       # GitHub repository slug when it differs from the product name
     tier: str = OPEN              # OPEN or COMMERCIAL
-    listing_url: str | None = None  # sales page of a commercial module, None until it is on sale
 
     @property
     def repo_slug(self) -> str:
@@ -72,21 +70,18 @@ class Module:
         return f"https://doi.org/{self.doi}" if self.doi else None
 
     @property
-    def docs_url(self) -> str:
-        return f"{DOCS_BASE}/{self.name.lower()}"
-
-    @property
     def is_commercial(self) -> bool:
         return self.tier == COMMERCIAL
 
     @property
     def install_hint(self) -> str:
-        """How to get the module: a pip command when it is free, where to buy it when it is not."""
+        """How to get the module: a pip command when it is free, a plain notice when it is commercial.
+
+        The notice carries no link: this repository and the commercial product are kept separate.
+        """
         if not self.is_commercial:
             return f'pip install "{self.distribution} @ {self.git_url}"'
-        if self.listing_url:
-            return f"Available as commercial AI Skill & Python module -> {self.listing_url}"
-        return f"Commercial AI Skill & Python module, not on sale yet -> {self.docs_url}"
+        return "Commercial module, not part of the free edition"
 
     def installed_version(self) -> str | None:
         """Version of the installed distribution, or None when it is missing or unimportable."""
