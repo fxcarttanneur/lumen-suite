@@ -67,7 +67,7 @@ def run_cli(capsys, *argv: str) -> tuple[int, str, str]:
 def test_pyproject_pins_all_five_repos_by_git_https():
     data = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
     deps = " ".join(data["project"]["dependencies"])
-    for repo in ("prism-17-ifrs17-expenses", "lumen-csm-ifrs17-reconciler", "lumen-aom", "Lumen-PC-Bridge", "Lumen-RI"):
+    for repo in ("lumen-17-ifrs17-expenses", "lumen-csm-ifrs17-reconciler", "lumen-aom", "Lumen-PC-Bridge", "Lumen-RI"):
         assert f"git+https://github.com/fxcarttanneur/{repo}.git" in deps
     assert data["project"]["scripts"]["lumen"] == "lumen_suite.cli:main"
     assert "pytest" in " ".join(data["project"]["optional-dependencies"]["dev"])
@@ -92,7 +92,7 @@ def test_version_flag(capsys):
 def test_registry_has_the_five_required_modules():
     assert registry.RUN_ORDER == ("life-expenses", "life-csm", "life-aom", "pc-gross", "pc-net")
     names = {m.key: m.name for m in registry.MODULES}
-    assert names == {"life-expenses": "Prism-17", "life-csm": "Lumen-CSM", "life-aom": "Lumen-AoM",
+    assert names == {"life-expenses": "Lumen-17", "life-csm": "Lumen-CSM", "life-aom": "Lumen-AoM",
                      "pc-gross": "Lumen-PC-Bridge", "pc-net": "Lumen-RI"}
 
 
@@ -112,7 +112,7 @@ def test_urls_and_dois():
         assert m.install_hint.startswith(f'pip install "{m.distribution} @ git+https://')
         if m.doi:
             assert m.doi_url == f"https://doi.org/{m.doi}"
-    assert registry.get("life-expenses").repo_url.endswith("/prism-17-ifrs17-expenses")
+    assert registry.get("life-expenses").repo_url.endswith("/lumen-17-ifrs17-expenses")
     assert registry.get("life-expenses").doi == "10.5281/zenodo.25092978"
 
 
@@ -300,7 +300,7 @@ def test_bundle_docs_builds_release_zip(capsys, tmp_path):
     assert not any("__pycache__" in n or ".git/" in n for n in names)
     manifest = json.loads(zipfile.ZipFile(zpath).read(f"{root}/MANIFEST.json"))
     status = {m["name"]: m["status"] for m in manifest["modules"]}
-    assert status == {"Prism-17": "missing", "Lumen-CSM": "missing", "Lumen-AoM": "missing", "Lumen-PC-Bridge": "missing",
+    assert status == {"Lumen-17": "missing", "Lumen-CSM": "missing", "Lumen-AoM": "missing", "Lumen-PC-Bridge": "missing",
                       "Lumen-RI": "bundled"}
     assert "1 of 5 modules" in out
 
@@ -308,4 +308,4 @@ def test_bundle_docs_builds_release_zip(capsys, tmp_path):
 def test_bundle_docs_missing_sources_is_actionable(capsys, tmp_path):
     code, _, err = run_cli(capsys, "bundle-docs", "--sources", str(tmp_path / "nope"))
     assert code == cli.EXIT_USAGE
-    assert "git clone https://github.com/fxcarttanneur/prism-17-ifrs17-expenses.git" in err
+    assert "git clone https://github.com/fxcarttanneur/lumen-17-ifrs17-expenses.git" in err

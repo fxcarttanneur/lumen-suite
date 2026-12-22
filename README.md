@@ -1,7 +1,6 @@
 # lumen-suite
 
-One command line, one close run and one release archive for the five Lumen actuarial close modules. The suite and its modules were called Prism until December 2026; Prism-17 keeps its
-original name. The command is now `lumen` instead of `prism`.
+One command line, one close run and one release archive for the five Lumen actuarial close modules. The suite and its modules were called Prism until December 2026. The command is now `lumen` instead of `prism`.
 
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25489089.svg)](https://doi.org/10.5281/zenodo.25489089) Releases of lumen-suite are archived on Zenodo; cite all versions with [10.5281/zenodo.25489089](https://doi.org/10.5281/zenodo.25489089).
 
@@ -12,7 +11,7 @@ Python standard library.
 
 | CLI key | Repository | Domain | Scope | Standard | Zenodo DOI |
 |---|---|---|---|---|---|
-| `life-expenses` | [Prism-17](https://github.com/fxcarttanneur/prism-17-ifrs17-expenses) | Life | GL expense attribution and two-stage step-down | IFRS 17.B65-B66 | [10.5281/zenodo.25092978](https://doi.org/10.5281/zenodo.25092978) |
+| `life-expenses` | [Lumen-17](https://github.com/fxcarttanneur/lumen-17-ifrs17-expenses) | Life | GL expense attribution and two-stage step-down | IFRS 17.B65-B66 | [10.5281/zenodo.25092978](https://doi.org/10.5281/zenodo.25092978) |
 | `life-csm` | [Lumen-CSM](https://github.com/fxcarttanneur/lumen-csm-ifrs17-reconciler) | Life | CSM roll-forward (GMM and VFA) and FIS Prophet to SAP FPSL tie-out | IFRS 17.38-46, B96-B119 | [10.5281/zenodo.25410862](https://doi.org/10.5281/zenodo.25410862) |
 | `life-aom` | [Lumen-AoM](https://github.com/fxcarttanneur/lumen-aom) | Life | Analysis of movement of the LRC (BEL, RA, CSM, loss component) and CFO variance commentary, GMM and VFA | IFRS 17.40-52, 101-104, B96-B119 | [10.5281/zenodo.25489079](https://doi.org/10.5281/zenodo.25489079) |
 | `pc-gross` | [Lumen-PC-Bridge](https://github.com/fxcarttanneur/Lumen-PC-Bridge) | P&C | Gross Swiss Local GAAP (CO/FINMA) to IFRS 17 PAA combined ratio walk | IFRS 17.53-59, LIC | [10.5281/zenodo.25380818](https://doi.org/10.5281/zenodo.25380818) |
@@ -91,14 +90,14 @@ absent. `--json` prints the same as machine-readable JSON.
 ```text
 MODULE          REPOSITORY        VERSION         DOMAIN DOI
 --------------------------------------------------------------------------------
-life-expenses   Prism-17          not installed   Life   10.5281/zenodo.25092978
+life-expenses   Lumen-17          not installed   Life   10.5281/zenodo.25092978
 life-csm        Lumen-CSM         not installed   Life   10.5281/zenodo.25410862
 life-aom        Lumen-AoM         not installed   Life   10.5281/zenodo.25489079
 pc-gross        Lumen-PC-Bridge   0.1.0           P&C    10.5281/zenodo.25380818
 pc-net          Lumen-RI          0.1.0           P&C    10.5281/zenodo.25393819
 
 2 of 4 modules installed. To add the missing ones:
-  pip install "prism17 @ git+https://github.com/fxcarttanneur/prism-17-ifrs17-expenses.git"
+  pip install "lumen17 @ git+https://github.com/fxcarttanneur/lumen-17-ifrs17-expenses.git"
   pip install "lumen-csm @ git+https://github.com/fxcarttanneur/lumen-csm-ifrs17-reconciler.git"
 ```
 
@@ -109,7 +108,7 @@ package's own entry point, so modules never share state:
 
 | Key | Steps |
 |---|---|
-| `life-expenses` | `prism17.data_generator --year 2026 --seed 17 --out <data>`, then `prism17.pipeline --data <data> --year 2026 --out <outputs>` (12 monthly close packs) |
+| `life-expenses` | `lumen17.data_generator --year 2026 --seed 17 --out <data>`, then `lumen17.pipeline --data <data> --year 2026 --out <outputs>` (12 monthly close packs) |
 | `life-csm` | `lumen_csm.data_generator --year 2026 --seed 17 --out <data>`, then `lumen_csm.pipeline --data <data> --year 2026 --out <outputs>` (four quarterly Audit Packs, CTRL-01..12) |
 | `life-aom` | `lumen_aom.data_generator --seed 17 --out <data>`, then `lumen_aom.pipeline --data <data> --year 2026 --out <outputs>` (four quarterly Audit Packs, AOM-01..10) |
 | `pc-gross` | `lumen_pc.data_generator --out <data>`, then `lumen_pc.bridge_reconciler --data <data> --out <outputs>` (CTL-01..08, audit pack) |
@@ -186,7 +185,7 @@ lumen bundle-docs --sources sources --out dist --version 0.2.0
 ## Release bundle
 
 `.github/workflows/bundle_release.yml` runs on a `v*` tag or by hand. It clones the five
-repositories (Prism-17 lives at `prism-17-ifrs17-expenses`, Lumen-CSM at `lumen-csm-ifrs17-reconciler`, Lumen-AoM at `lumen-aom`), renders Quarto documents and each module's `docs/white-paper.md` and chapter set with
+repositories (Lumen-17 lives at `lumen-17-ifrs17-expenses`, Lumen-CSM at `lumen-csm-ifrs17-reconciler`, Lumen-AoM at `lumen-aom`), renders Quarto documents and each module's `docs/white-paper.md` and chapter set with
 Pandoc (HTML and DOCX), builds the zip with `lumen bundle-docs`, and attaches
 `lumen-suite-vX.Y.Z-complete.zip` to the GitHub Release. Turn on the Zenodo GitHub integration for
 this repository and every release is archived with its own DOI.

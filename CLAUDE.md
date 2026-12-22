@@ -2,7 +2,7 @@
 
 ## 1. Purpose & Architectural Boundaries
 - **Umbrella Meta-Package Only:** `lumen-suite` is a lightweight orchestrator, unified CLI (`lumen`), and release bundler for four independent repositories owned by `fxcarttanneur`:
-  1. `Prism-17` — IFRS 17 GL expense attribution & two-stage step-down (`B65–B66`)
+  1. `Lumen-17` — IFRS 17 GL expense attribution & two-stage step-down (`B65–B66`)
   2. `Lumen-CSM` — Life insurance GMM CSM projection & unlocking
   3. `Lumen-PC-Bridge` — Gross P&C Local GAAP (Swiss CO/FINMA) ↔ IFRS 17 Combined Ratio walk
   4. `Lumen-RI` — P&C Reinsurance Held (`IFRS 17.60–70A`) & Gross-to-Net close bridge
@@ -32,14 +32,14 @@ lumen-suite/
 - **Graceful Optional Handling:** If a user installs `lumen-suite` with `--no-deps` or only has a subset of the four packages installed locally, `lumen status` and `lumen run <module>` must report clear, actionable installation instructions rather than raw tracebacks.
 - **Required CLI Commands (`lumen`):**
   - `lumen status` — Lists all 4 modules, installed versions, domain scope, and Zenodo DOIs.
-  - `lumen run life-expenses` — Executes `Prism-17` pipeline.
+  - `lumen run life-expenses` — Executes `Lumen-17` pipeline.
   - `lumen run life-csm` — Executes `Lumen-CSM` pipeline.
   - `lumen run pc-gross` — Executes `Lumen-PC-Bridge` pipeline.
   - `lumen run pc-net` — Executes `Lumen-RI` pipeline.
   - `lumen run all --verify` — Runs all installed pipelines in sequence, executes their `pytest` control gates, and writes a unified `suite_close_summary.json`.
 - **GitHub Actions Release Bundler (`.github/workflows/bundle_release.yml`):**
   - Triggered on version tags (`v*`) or `workflow_dispatch`.
-  - Clones `Prism-17`, `Lumen-CSM`, `Lumen-PC-Bridge`, and `Lumen-RI` from `https://github.com`, compiles available Markdown/Quarto documentation via Pandoc, packages all source code, JupyterLite notebooks, and compiled white papers into `lumen-suite-vX.Y.Z-complete.zip`, and attaches it to a GitHub Release (ready for Zenodo archival).
+  - Clones `Lumen-17`, `Lumen-CSM`, `Lumen-PC-Bridge`, and `Lumen-RI` from `https://github.com`, compiles available Markdown/Quarto documentation via Pandoc, packages all source code, JupyterLite notebooks, and compiled white papers into `lumen-suite-vX.Y.Z-complete.zip`, and attaches it to a GitHub Release (ready for Zenodo archival).
 
 ## 4. Verification Commands
 ```bash

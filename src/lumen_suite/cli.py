@@ -133,7 +133,7 @@ def cmd_bundle_docs(args: argparse.Namespace) -> int:
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
         prog="lumen",
-        description="Unified CLI for the Lumen close modules: Prism-17, Lumen-CSM, Lumen-PC-Bridge and Lumen-RI.",
+        description="Unified CLI for the Lumen close modules: Lumen-17, Lumen-CSM, Lumen-PC-Bridge and Lumen-RI.",
     )
     p.add_argument("--version", action="version", version=f"lumen-suite {__version__}")
     sub = p.add_subparsers(dest="command", metavar="COMMAND")

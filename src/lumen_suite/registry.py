@@ -113,18 +113,18 @@ class Module:
 MODULES: tuple[Module, ...] = (
     Module(
         key="life-expenses",
-        name="Prism-17",
-        distribution="prism17",
-        import_name="prism17",
+        name="Lumen-17",
+        distribution="lumen17",
+        import_name="lumen17",
         domain=LIFE,
         scope="IFRS 17 GL expense attribution and two-stage step-down",
         standard="IFRS 17.B65-B66",
         doi="10.5281/zenodo.25092978",
         pipeline=(
-            Step("synthetic data", "prism17.data_generator", ("--year", "2026", "--seed", "17", "--out", "{data}")),
-            Step("monthly close FY2026", "prism17.pipeline", ("--data", "{data}", "--year", "2026", "--out", "{out}")),
+            Step("synthetic data", "lumen17.data_generator", ("--year", "2026", "--seed", "17", "--out", "{data}")),
+            Step("monthly close FY2026", "lumen17.pipeline", ("--data", "{data}", "--year", "2026", "--out", "{out}")),
         ),
-        repo="prism-17-ifrs17-expenses",
+        repo="lumen-17-ifrs17-expenses",
     ),
     Module(
         key="life-csm",
