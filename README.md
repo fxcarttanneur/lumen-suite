@@ -2,8 +2,6 @@
 
 One command line, one close run and one release archive for the six Lumen actuarial close modules. The suite and its modules were called Prism until December 2026. The command is now `lumen` instead of `prism`.
 
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25489089.svg)](https://doi.org/10.5281/zenodo.25489089) Releases of lumen-suite are archived on Zenodo; cite all versions with [10.5281/zenodo.25489089](https://doi.org/10.5281/zenodo.25489089).
-
 `lumen-suite` is an umbrella package. It holds no actuarial formulas, datasets or valuation engines
 of its own: it finds the modules you have installed, calls their public entry points in sequence,
 and writes a single close summary for the group. The suite itself uses only the
@@ -16,17 +14,16 @@ close from the command line on synthetic data.
 
 **Commercial.** Lumen-CSM, Lumen-AoM, Lumen-Life-Bridge, Lumen-PC-Bridge and Lumen-RI are
 commercial and not part of this edition. The suite runs them when they are installed. The
-versions released before the change, in December 2026, stay under the MIT licence and stay archived
-on Zenodo under the DOIs below.
+versions released before the change, in December 2026, stay under the MIT licence.
 
-| CLI key | Module | Edition | Domain | Scope | Standard | Zenodo DOI |
-|---|---|---|---|---|---|---|
-| `life-expenses` | [Lumen-17](https://github.com/fxcarttanneur/lumen-17-ifrs17-expenses) | Free | Life | GL expense attribution and two-stage step-down | IFRS 17.B65-B66 | [10.5281/zenodo.25092978](https://doi.org/10.5281/zenodo.25092978) |
-| `life-csm` | [Lumen-CSM](https://fx-cart-tanneur.gitbook.io/fx-cart-tanneur-docs/lumen-csm) | Commercial | Life | CSM roll-forward (GMM and VFA) and FIS Prophet to SAP FPSL tie-out | IFRS 17.38-46, B96-B119 | [10.5281/zenodo.25410862](https://doi.org/10.5281/zenodo.25410862) |
-| `life-aom` | [Lumen-AoM](https://fx-cart-tanneur.gitbook.io/fx-cart-tanneur-docs/lumen-aom) | Commercial | Life | Analysis of movement of the LRC (BEL, RA, CSM, loss component) and CFO variance commentary, GMM and VFA | IFRS 17.40-52, 101-104, B96-B119 | [10.5281/zenodo.25489079](https://doi.org/10.5281/zenodo.25489079) |
-| `life-bridge` | [Lumen-Life-Bridge](https://fx-cart-tanneur.gitbook.io/fx-cart-tanneur-docs/lumen-life-bridge) | Commercial | Life | Swiss statutory (CO/FINMA) to IFRS 17 equity and profit bridge, GMM and VFA | IFRS 17.33-47, 88, B119; CO, AVO-FINMA | [10.5281/zenodo.25533879](https://doi.org/10.5281/zenodo.25533879) |
-| `pc-gross` | [Lumen-PC-Bridge](https://fx-cart-tanneur.gitbook.io/fx-cart-tanneur-docs/lumen-pc-bridge) | Commercial | P&C | Gross Swiss Local GAAP (CO/FINMA) to IFRS 17 PAA combined ratio walk | IFRS 17.53-59, LIC | [10.5281/zenodo.25380818](https://doi.org/10.5281/zenodo.25380818) |
-| `pc-net` | [Lumen-RI](https://fx-cart-tanneur.gitbook.io/fx-cart-tanneur-docs/lumen-ri) | Commercial | P&C | Reinsurance held and gross-to-net close bridge | IFRS 17.60-70A | [10.5281/zenodo.25393819](https://doi.org/10.5281/zenodo.25393819) |
+| CLI key | Module | Edition | Domain | Scope | Standard |
+|---|---|---|---|---|---|
+| `life-expenses` | [Lumen-17](https://github.com/fxcarttanneur/lumen-17-ifrs17-expenses) | Free | Life | GL expense attribution and two-stage step-down | IFRS 17.B65-B66 |
+| `life-csm` | [Lumen-CSM](https://fx-cart-tanneur.gitbook.io/fx-cart-tanneur-docs/lumen-csm) | Commercial | Life | CSM roll-forward (GMM and VFA) and FIS Prophet to SAP FPSL tie-out | IFRS 17.38-46, B96-B119 |
+| `life-aom` | [Lumen-AoM](https://fx-cart-tanneur.gitbook.io/fx-cart-tanneur-docs/lumen-aom) | Commercial | Life | Analysis of movement of the LRC (BEL, RA, CSM, loss component) and CFO variance commentary, GMM and VFA | IFRS 17.40-52, 101-104, B96-B119 |
+| `life-bridge` | [Lumen-Life-Bridge](https://fx-cart-tanneur.gitbook.io/fx-cart-tanneur-docs/lumen-life-bridge) | Commercial | Life | Swiss statutory (CO/FINMA) to IFRS 17 equity and profit bridge, GMM and VFA | IFRS 17.33-47, 88, B119; CO, AVO-FINMA |
+| `pc-gross` | [Lumen-PC-Bridge](https://fx-cart-tanneur.gitbook.io/fx-cart-tanneur-docs/lumen-pc-bridge) | Commercial | P&C | Gross Swiss Local GAAP (CO/FINMA) to IFRS 17 PAA combined ratio walk | IFRS 17.53-59, LIC |
+| `pc-net` | [Lumen-RI](https://fx-cart-tanneur.gitbook.io/fx-cart-tanneur-docs/lumen-ri) | Commercial | P&C | Reinsurance held and gross-to-net close bridge | IFRS 17.60-70A |
 
 Life logic (Lumen-CSM, Lumen-AoM, Lumen-Life-Bridge) and P&C PAA/LIC logic (Lumen-PC-Bridge, Lumen-RI) stay in separate
 packages. The registry enforces this: a package can belong to one domain only, and a module's
@@ -92,27 +89,14 @@ lumen --version
 
 ### `lumen status`
 
-Lists the six modules with installed version, domain, edition, scope, accounting references and DOI.
+Lists the six modules with installed version, domain, edition, scope and accounting references.
 A missing free module is listed with the `pip install` line that adds it, a missing commercial one
 with a short notice. It never fails because a module is
 absent. `--json` prints the same as machine-readable JSON.
 
-```text
-MODULE          REPOSITORY        VERSION         DOMAIN EDITION    DOI
--------------------------------------------------------------------------------------------
-life-expenses   Lumen-17          not installed   Life   open       10.5281/zenodo.25092978
-                IFRS 17 GL expense attribution and two-stage step-down [IFRS 17.B65-B66]
-life-csm        Lumen-CSM         not installed   Life   commercial 10.5281/zenodo.25410862
-                Life CSM roll-forward (GMM and VFA) and FIS Prophet to SAP FPSL tie-out [IFRS 17.38-46, B96-B119]
-life-aom        Lumen-AoM         not installed   Life   commercial 10.5281/zenodo.25489079
-                Life analysis of movement of the LRC (BEL, RA, CSM, LC) and CFO variance commentary [IFRS 17.40-52, 101-104, B96-B119]
-life-bridge     Lumen-Life-Bridge not installed   Life   commercial 10.5281/zenodo.25533879
-                Life Swiss statutory (CO/FINMA) to IFRS 17 equity and profit bridge, GMM and VFA [IFRS 17.33-47, 88, B119; CO, AVO-FINMA]
-pc-gross        Lumen-PC-Bridge   not installed   P&C    commercial 10.5281/zenodo.25380818
-                Gross P&C Swiss Local GAAP (CO/FINMA) to IFRS 17 PAA combined ratio walk [IFRS 17.53-59 (PAA), LIC]
-pc-net          Lumen-RI          not installed   P&C    commercial 10.5281/zenodo.25393819
-                P&C reinsurance held and gross-to-net close bridge [IFRS 17.60-70A]
+After the module table, the output says how to get what is missing:
 
+```text
 0 of 6 modules installed.
 
 Free / Open Core:
@@ -161,7 +145,7 @@ are the gate. The run writes `suite_close_summary.json`:
   "counts": {"passed": 2, "failed": 0, "skipped": 2},
   "modules": [
     {"key": "pc-net", "name": "Lumen-RI", "domain": "P&C", "status": "passed", "version": "0.1.0",
-     "doi": "10.5281/zenodo.25393819", "workdir": "...", "steps": [...], "verify": {...}, "seconds": 14.2}
+     "doi": "...", "workdir": "...", "steps": [...], "verify": {...}, "seconds": 14.2}
   ]
 }
 ```
@@ -253,3 +237,5 @@ result.
 
 MIT for this repository. Lumen-17 is also MIT. The commercial modules have their own licence; their
 versions published before the change remain MIT.
+
+To cite lumen-suite, use [10.5281/zenodo.25489089](https://doi.org/10.5281/zenodo.25489089).
