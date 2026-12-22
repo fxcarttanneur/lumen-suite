@@ -1,7 +1,7 @@
 """Tests for the lumen CLI, the registry and the orchestrator.
 
 They never run the real upstream pipelines: a tiny throwaway package stands in for a Lumen module,
-so the suite passes the same way whether 0, some or all five modules are installed.
+so the suite passes the same way whether 0, some or all six modules are installed.
 """
 
 from __future__ import annotations
@@ -64,10 +64,10 @@ def run_cli(capsys, *argv: str) -> tuple[int, str, str]:
 
 # --- packaging --------------------------------------------------------------------------------------
 
-def test_pyproject_pins_all_five_repos_by_git_https():
+def test_pyproject_pins_all_six_repos_by_git_https():
     data = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
     deps = " ".join(data["project"]["dependencies"])
-    for repo in ("lumen-17-ifrs17-expenses", "lumen-csm-ifrs17-reconciler", "lumen-aom", "Lumen-PC-Bridge", "Lumen-RI"):
+    for repo in ("lumen-17-ifrs17-expenses", "lumen-csm-ifrs17-reconciler", "lumen-aom", "lumen-life-bridge", "Lumen-PC-Bridge", "Lumen-RI"):
         assert f"git+https://github.com/fxcarttanneur/{repo}.git" in deps
     assert data["project"]["scripts"]["lumen"] == "lumen_suite.cli:main"
     assert "pytest" in " ".join(data["project"]["optional-dependencies"]["dev"])
@@ -89,10 +89,11 @@ def test_version_flag(capsys):
 
 # --- registry ---------------------------------------------------------------------------------------
 
-def test_registry_has_the_five_required_modules():
-    assert registry.RUN_ORDER == ("life-expenses", "life-csm", "life-aom", "pc-gross", "pc-net")
+def test_registry_has_the_six_required_modules():
+    assert registry.RUN_ORDER == ("life-expenses", "life-csm", "life-aom", "life-bridge", "pc-gross", "pc-net")
     names = {m.key: m.name for m in registry.MODULES}
     assert names == {"life-expenses": "Lumen-17", "life-csm": "Lumen-CSM", "life-aom": "Lumen-AoM",
+                     "life-bridge": "Lumen-Life-Bridge",
                      "pc-gross": "Lumen-PC-Bridge", "pc-net": "Lumen-RI"}
 
 
@@ -102,7 +103,7 @@ def test_registry_integrity_is_clean():
 
 def test_domain_separation():
     domains = {m.key: m.domain for m in registry.MODULES}
-    assert domains["life-expenses"] == domains["life-csm"] == domains["life-aom"] == LIFE
+    assert domains["life-expenses"] == domains["life-csm"] == domains["life-aom"] == domains["life-bridge"] == LIFE
     assert domains["pc-gross"] == domains["pc-net"] == PC
 
 
@@ -152,8 +153,8 @@ def test_status_lists_all_modules(capsys):
 def test_status_without_any_module_gives_install_instructions(capsys, none_installed):
     code, out, _ = run_cli(capsys, "status")
     assert code == 0
-    assert "0 of 5 modules installed" in out
-    assert out.count("not installed") == 5
+    assert "0 of 6 modules installed" in out
+    assert out.count("not installed") == 6
     for m in registry.MODULES:
         assert m.install_hint in out
     assert "Traceback" not in out
@@ -190,7 +191,7 @@ def test_run_all_with_nothing_installed_writes_skipped_summary(capsys, none_inst
     assert "nothing to run" in out
     summary = json.loads((tmp_path / orchestrator.SUMMARY_FILENAME).read_text(encoding="utf-8"))
     assert summary["overall_status"] == "skipped"
-    assert summary["counts"] == {"passed": 0, "failed": 0, "skipped": 5}
+    assert summary["counts"] == {"passed": 0, "failed": 0, "skipped": 6}
     assert all("pip install" in m["message"] for m in summary["modules"])
 
 
@@ -254,7 +255,7 @@ def test_verify_command_with_nothing_installed(capsys, none_installed):
     code, out, _ = run_cli(capsys, "verify")
     assert code == 0
     assert "ok   registry" in out
-    assert out.count("skip ") == 5
+    assert out.count("skip ") == 6
     code, _, _ = run_cli(capsys, "verify", "--strict")
     assert code == cli.EXIT_FAILED
 
@@ -300,9 +301,10 @@ def test_bundle_docs_builds_release_zip(capsys, tmp_path):
     assert not any("__pycache__" in n or ".git/" in n for n in names)
     manifest = json.loads(zipfile.ZipFile(zpath).read(f"{root}/MANIFEST.json"))
     status = {m["name"]: m["status"] for m in manifest["modules"]}
-    assert status == {"Lumen-17": "missing", "Lumen-CSM": "missing", "Lumen-AoM": "missing", "Lumen-PC-Bridge": "missing",
+    assert status == {"Lumen-17": "missing", "Lumen-CSM": "missing", "Lumen-AoM": "missing",
+                      "Lumen-Life-Bridge": "missing", "Lumen-PC-Bridge": "missing",
                       "Lumen-RI": "bundled"}
-    assert "1 of 5 modules" in out
+    assert "1 of 6 modules" in out
 
 
 def test_bundle_docs_missing_sources_is_actionable(capsys, tmp_path):
