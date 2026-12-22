@@ -165,7 +165,7 @@ def test_status_lists_all_modules(capsys):
     assert code == 0
     for m in registry.MODULES:
         assert m.key in out and m.name in out
-    assert "10.5281/zenodo.25393819" in out
+    assert "DOI" not in out and "zenodo" not in out.lower()
 
 
 def test_status_without_any_module_gives_install_instructions(capsys, none_installed):
@@ -332,11 +332,14 @@ def test_bundle_docs_leaves_commercial_modules_out_by_default(capsys, tmp_path):
     for name in ("Lumen-17", "Lumen-RI"):
         (tmp_path / "sources" / name / "src").mkdir(parents=True)
         (tmp_path / "sources" / name / "src" / "engine.py").write_text("")
+    (tmp_path / "sources" / "Lumen-17" / "lumen17").mkdir()  # its package sits at the root, not in src/
+    (tmp_path / "sources" / "Lumen-17" / "lumen17" / "pipeline.py").write_text("")
     code, out, _ = run_cli(capsys, "bundle-docs", "--sources", str(tmp_path / "sources"),
                            "--out", str(tmp_path / "dist"), "--version", "1.2.3")
     assert code == 0
     zf = zipfile.ZipFile(tmp_path / "dist" / "lumen-suite-v1.2.3-community.zip")
     assert "lumen-suite-v1.2.3/Lumen-17/src/engine.py" in zf.namelist()
+    assert "lumen-suite-v1.2.3/Lumen-17/lumen17/pipeline.py" in zf.namelist()
     assert not any("Lumen-RI" in n for n in zf.namelist())
     manifest = json.loads(zf.read("lumen-suite-v1.2.3/MANIFEST.json"))
     assert [m["status"] for m in manifest["modules"]] == ["bundled"] + ["commercial"] * 5

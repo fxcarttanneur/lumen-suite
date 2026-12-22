@@ -171,15 +171,16 @@ def run_suite(
 # --- release bundle -------------------------------------------------------------------------------
 
 BUNDLE_DIRS = ("src", "docs", "notebooks", "lite", "data", "tests", "governance", "scripts")
-BUNDLE_FILES = ("README.md", "LICENSE", "CITATION.cff", "pyproject.toml", "CLAUDE.md")
+BUNDLE_FILES = ("README.md", "LICENSE", "pyproject.toml", "CLAUDE.md")
 _SKIP_PARTS = {".git", "__pycache__", ".pytest_cache", ".ipynb_checkpoints", ".venv", "node_modules"}
 
 
-def _bundle_entries(repo: Path) -> Iterable[Path]:
+def _bundle_entries(repo: Path, package: str) -> Iterable[Path]:
+    """Files to package. ``package`` is the module's import package, for repositories without ``src/``."""
     for name in BUNDLE_FILES:
         if (repo / name).is_file():
             yield repo / name
-    for d in BUNDLE_DIRS:
+    for d in (package, *BUNDLE_DIRS):
         base = repo / d
         if not base.is_dir():
             continue
@@ -232,7 +233,7 @@ def bundle(
                 echo(f"[bundle] {m.name}: no checkout under {sources}, skipped")
                 manifest["modules"].append(entry)
                 continue
-            for f in _bundle_entries(repo):
+            for f in _bundle_entries(repo, m.import_name):
                 zf.write(f, f"{root}/{m.name}/{f.relative_to(repo).as_posix()}")
                 entry["files"] += 1
             if rendered:

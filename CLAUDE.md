@@ -32,7 +32,7 @@ lumen-suite/
 - **Stack:** Python 3.11+, standard library (`argparse`, `subprocess`, `importlib.metadata`, `zipfile`, `json`, `pathlib`) for zero extra overhead, plus `pytest` for dev testing.
 - **Graceful Optional Handling:** If a user installs `lumen-suite` with `--no-deps` or only has a subset of the four packages installed locally, `lumen status` and `lumen run <module>` must report clear, actionable installation instructions rather than raw tracebacks.
 - **Required CLI Commands (`lumen`):**
-  - `lumen status` — Lists all 4 modules, installed versions, domain scope, and Zenodo DOIs.
+  - `lumen status` — Lists all 4 modules, installed versions, domain scope, and edition.
   - `lumen run life-expenses` — Executes `Lumen-17` pipeline.
   - `lumen run life-csm` — Executes `Lumen-CSM` pipeline.
   - `lumen run pc-gross` — Executes `Lumen-PC-Bridge` pipeline.

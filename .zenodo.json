@@ -1,0 +1,28 @@
+{
+  "title": "Lumen Suite: command line and orchestrator for the Lumen actuarial close modules",
+  "upload_type": "software",
+  "description": "<p>Lumen Suite is the open-source command line for the Lumen actuarial close modules. The <code>lumen</code> command reports which modules are installed, runs their pipelines in sequence with their control gates, and writes one close summary for the whole group. It holds no actuarial logic of its own and uses only the Python standard library.</p><p>The free edition covers this suite and Lumen-17, the IFRS 17 expense attribution module. The other modules are commercial and are not included. The suite was called Prism until December 2026.</p>",
+  "creators": [
+    {
+      "name": "Cart-Tanneur, Francois-Xavier",
+      "affiliation": "Independent Consultant"
+    }
+  ],
+  "license": "MIT",
+  "access_right": "open",
+  "keywords": [
+    "IFRS 17",
+    "actuarial science",
+    "financial close automation",
+    "orchestration",
+    "command line",
+    "Python"
+  ],
+  "related_identifiers": [
+    {
+      "identifier": "https://github.com/fxcarttanneur/lumen-suite",
+      "relation": "isSupplementTo",
+      "scheme": "url"
+    }
+  ]
+}

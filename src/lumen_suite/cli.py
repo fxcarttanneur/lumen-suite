@@ -28,7 +28,7 @@ def _status_rows() -> list[dict]:
             "key": m.key, "name": m.name, "distribution": m.distribution, "installed": v is not None,
             "version": v, "domain": m.domain, "scope": m.scope, "standard": m.standard,
             "tier": m.tier, "repository": None if m.is_commercial else m.repo_url,
-            "doi": m.doi, "doi_url": m.doi_url, "install": m.install_hint,
+            "install": m.install_hint,
         })
     return rows
 
@@ -39,12 +39,12 @@ def cmd_status(args: argparse.Namespace) -> int:
         print(json.dumps({"suite_version": __version__, "modules": rows}, indent=2))
         return EXIT_OK
     print(f"lumen-suite {__version__}\n")
-    header = f"{'MODULE':<15} {'REPOSITORY':<17} {'VERSION':<15} {'DOMAIN':<6} {'EDITION':<10} DOI"
+    header = f"{'MODULE':<15} {'REPOSITORY':<17} {'VERSION':<15} {'DOMAIN':<6} EDITION"
     print(header)
-    print("-" * len(header) + "-" * 20)
+    print("-" * (len(header) + 3))
     for r in rows:
         version = r["version"] or "not installed"
-        print(f"{r['key']:<15} {r['name']:<17} {version:<15} {r['domain']:<6} {r['tier']:<10} {r['doi'] or 'pending'}")
+        print(f"{r['key']:<15} {r['name']:<17} {version:<15} {r['domain']:<6} {r['tier']}")
         print(f"{'':<15} {r['scope']} [{r['standard']}]")
     missing = [r for r in rows if not r["installed"]]
     print()
@@ -146,7 +146,7 @@ def build_parser() -> argparse.ArgumentParser:
     sub = p.add_subparsers(dest="command", metavar="COMMAND")
     sub.required = True
 
-    s = sub.add_parser("status", help="list modules, installed versions, domain scope and Zenodo DOIs")
+    s = sub.add_parser("status", help="list modules, installed versions, domain scope and edition")
     s.add_argument("--json", action="store_true", help="print machine-readable JSON")
     s.set_defaults(func=cmd_status)
 
