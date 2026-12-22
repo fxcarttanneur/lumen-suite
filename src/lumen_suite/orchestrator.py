@@ -1,4 +1,4 @@
-"""Sequential runner for the Prism modules and writer of the master close summary.
+"""Sequential runner for the Lumen modules and writer of the master close summary.
 
 Every step runs in a child process (``python -m ...``) so that one module's failure, imports or
 global state can never leak into another's. Each module gets its own folder under the work
@@ -19,8 +19,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Callable, Iterable
 
-from prism_suite import __version__
-from prism_suite.registry import MODULES, Module
+from lumen_suite import __version__
+from lumen_suite.registry import MODULES, Module
 
 SUMMARY_FILENAME = "suite_close_summary.json"
 
@@ -136,7 +136,7 @@ def build_summary(results: Iterable[ModuleResult], verify: bool, workdir: Path) 
     else:
         overall = SKIPPED
     return {
-        "suite": "prism-suite",
+        "suite": "lumen-suite",
         "suite_version": __version__,
         "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "python": platform.python_version(),
@@ -151,7 +151,7 @@ def build_summary(results: Iterable[ModuleResult], verify: bool, workdir: Path) 
 
 def run_suite(
     modules: Iterable[Module] = MODULES,
-    workdir: Path | str = "prism_runs",
+    workdir: Path | str = "lumen_runs",
     verify: bool = False,
     summary_path: Path | str | None = None,
     echo: Echo = print,
@@ -198,15 +198,15 @@ def bundle(
     modules: Iterable[Module] = MODULES,
     echo: Echo = print,
 ) -> tuple[Path, dict]:
-    """Package the cloned module repositories into ``prism-suite-vX.Y.Z-complete.zip``.
+    """Package the cloned module repositories into ``lumen-suite-vX.Y.Z-complete.zip``.
 
-    ``sources`` holds one checkout per module, named after the repository (``Prism-RI`` ...).
+    ``sources`` holds one checkout per module, named after the repository (``Lumen-RI`` ...).
     ``rendered`` optionally holds compiled white papers, laid out as ``<repo name>/<file>``.
     Missing checkouts are recorded in the manifest, not fatal.
     """
     sources, out_dir = Path(sources), Path(out_dir)
     version = (version or __version__).lstrip("v")
-    root = f"prism-suite-v{version}"
+    root = f"lumen-suite-v{version}"
     out_dir.mkdir(parents=True, exist_ok=True)
     zpath = out_dir / f"{root}-complete.zip"
     manifest: dict = {"suite_version": version, "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),

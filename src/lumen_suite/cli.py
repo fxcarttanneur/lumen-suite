@@ -1,9 +1,9 @@
-"""The unified ``prism`` command.
+"""The unified ``lumen`` command.
 
-    prism status [--json]
-    prism run {life-expenses,life-csm,life-aom,pc-gross,pc-net,all} [--verify] [--workdir DIR] [--summary FILE]
-    prism verify
-    prism bundle-docs --sources DIR [--rendered DIR] [--out DIR] [--version X.Y.Z]
+    lumen status [--json]
+    lumen run {life-expenses,life-csm,life-aom,pc-gross,pc-net,all} [--verify] [--workdir DIR] [--summary FILE]
+    lumen verify
+    lumen bundle-docs --sources DIR [--rendered DIR] [--out DIR] [--version X.Y.Z]
 
 Exit codes: 0 success, 1 a pipeline or check failed, 2 usage error or module not installed.
 """
@@ -15,7 +15,7 @@ import json
 import sys
 from pathlib import Path
 
-from prism_suite import __version__, orchestrator, registry
+from lumen_suite import __version__, orchestrator, registry
 
 EXIT_OK, EXIT_FAILED, EXIT_USAGE = 0, 1, 2
 
@@ -37,7 +37,7 @@ def cmd_status(args: argparse.Namespace) -> int:
     if args.json:
         print(json.dumps({"suite_version": __version__, "modules": rows}, indent=2))
         return EXIT_OK
-    print(f"prism-suite {__version__}\n")
+    print(f"lumen-suite {__version__}\n")
     header = f"{'MODULE':<15} {'REPOSITORY':<17} {'VERSION':<15} {'DOMAIN':<6} DOI"
     print(header)
     print("-" * len(header) + "-" * 20)
@@ -62,7 +62,7 @@ def cmd_run(args: argparse.Namespace) -> int:
     if args.module == "all":
         modules = registry.MODULES
         if not any(m.is_installed() for m in modules):
-            print("No Prism module is installed, so there is nothing to run. Install them with:")
+            print("No Lumen module is installed, so there is nothing to run. Install them with:")
             for m in modules:
                 print(f"  {m.install_hint}")
     else:
@@ -70,7 +70,7 @@ def cmd_run(args: argparse.Namespace) -> int:
         if not module.is_installed():
             print(f"{module.name} ({module.key}) is not installed.\n"
                   f"Install it with:\n  {module.install_hint}\n"
-                  f"Then run `prism status` to confirm.", file=sys.stderr)
+                  f"Then run `lumen status` to confirm.", file=sys.stderr)
             return EXIT_USAGE
         modules = (module,)
 
@@ -132,10 +132,10 @@ def cmd_bundle_docs(args: argparse.Namespace) -> int:
 
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
-        prog="prism",
-        description="Unified CLI for the Prism close modules: Prism-17, Prism-CSM, Prism-PC-Bridge and Prism-RI.",
+        prog="lumen",
+        description="Unified CLI for the Lumen close modules: Lumen-17, Lumen-CSM, Lumen-PC-Bridge and Lumen-RI.",
     )
-    p.add_argument("--version", action="version", version=f"prism-suite {__version__}")
+    p.add_argument("--version", action="version", version=f"lumen-suite {__version__}")
     sub = p.add_subparsers(dest="command", metavar="COMMAND")
     sub.required = True
 
@@ -146,7 +146,7 @@ def build_parser() -> argparse.ArgumentParser:
     r = sub.add_parser("run", help="run one module's pipeline, or all installed ones in sequence")
     r.add_argument("module", choices=[*registry.RUN_ORDER, "all"], help="module key, or 'all'")
     r.add_argument("--verify", action="store_true", help="also run each module's pytest control gates")
-    r.add_argument("--workdir", default="prism_runs", help="folder for data and outputs (default: prism_runs)")
+    r.add_argument("--workdir", default="lumen_runs", help="folder for data and outputs (default: lumen_runs)")
     r.add_argument("--summary", default=None,
                    help=f"summary JSON path (default: <workdir>/{orchestrator.SUMMARY_FILENAME})")
     r.add_argument("--strict", action="store_true", help="fail if any module is skipped as not installed")

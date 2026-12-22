@@ -1,6 +1,6 @@
-"""Tests for the prism CLI, the registry and the orchestrator.
+"""Tests for the lumen CLI, the registry and the orchestrator.
 
-They never run the real upstream pipelines: a tiny throwaway package stands in for a Prism module,
+They never run the real upstream pipelines: a tiny throwaway package stands in for a Lumen module,
 so the suite passes the same way whether 0, some or all five modules are installed.
 """
 
@@ -15,8 +15,8 @@ from pathlib import Path
 
 import pytest
 
-from prism_suite import cli, orchestrator, registry
-from prism_suite.registry import LIFE, PC, Module, Step
+from lumen_suite import cli, orchestrator, registry
+from lumen_suite.registry import LIFE, PC, Module, Step
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -25,9 +25,9 @@ ROOT = Path(__file__).resolve().parents[1]
 
 @pytest.fixture
 def fake_pkg(tmp_path, monkeypatch):
-    """A package `fakeprism` with a passing and a failing entry point, importable here and in children."""
+    """A package `fakelumen` with a passing and a failing entry point, importable here and in children."""
     pkg_root = tmp_path / "site"
-    pkg = pkg_root / "fakeprism"
+    pkg = pkg_root / "fakelumen"
     pkg.mkdir(parents=True)
     (pkg / "__init__.py").write_text("")
     (pkg / "ok.py").write_text(
@@ -45,7 +45,7 @@ def fake_pkg(tmp_path, monkeypatch):
 def make_module(key: str, step_module: str, domain: str = PC) -> Module:
     # "pytest" is always installed in the test environment, so the fake module counts as installed.
     return Module(
-        key=key, name=f"Fake-{key}", distribution="pytest", import_name="fakeprism", domain=domain,
+        key=key, name=f"Fake-{key}", distribution="pytest", import_name="fakelumen", domain=domain,
         scope="test double", standard="n/a", doi="10.5281/zenodo.1",
         pipeline=(Step("fake step", step_module, ("--out", "{out}")),),
     )
@@ -67,14 +67,14 @@ def run_cli(capsys, *argv: str) -> tuple[int, str, str]:
 def test_pyproject_pins_all_five_repos_by_git_https():
     data = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
     deps = " ".join(data["project"]["dependencies"])
-    for repo in ("prism-17-ifrs17-expenses", "prism-csm-ifrs17-reconciler", "prism-aom", "Prism-PC-Bridge", "Prism-RI"):
+    for repo in ("lumen-17-ifrs17-expenses", "lumen-csm-ifrs17-reconciler", "lumen-aom", "Lumen-PC-Bridge", "Lumen-RI"):
         assert f"git+https://github.com/fxcarttanneur/{repo}.git" in deps
-    assert data["project"]["scripts"]["prism"] == "prism_suite.cli:main"
+    assert data["project"]["scripts"]["lumen"] == "lumen_suite.cli:main"
     assert "pytest" in " ".join(data["project"]["optional-dependencies"]["dev"])
 
 
-def test_prism_help_runs_as_module():
-    proc = subprocess.run([sys.executable, "-m", "prism_suite", "--help"], capture_output=True, text=True)
+def test_lumen_help_runs_as_module():
+    proc = subprocess.run([sys.executable, "-m", "lumen_suite", "--help"], capture_output=True, text=True)
     assert proc.returncode == 0
     for word in ("status", "run", "verify", "bundle-docs"):
         assert word in proc.stdout
@@ -84,7 +84,7 @@ def test_version_flag(capsys):
     with pytest.raises(SystemExit) as exc:
         cli.main(["--version"])
     assert exc.value.code == 0
-    assert "prism-suite" in capsys.readouterr().out
+    assert "lumen-suite" in capsys.readouterr().out
 
 
 # --- registry ---------------------------------------------------------------------------------------
@@ -92,8 +92,8 @@ def test_version_flag(capsys):
 def test_registry_has_the_five_required_modules():
     assert registry.RUN_ORDER == ("life-expenses", "life-csm", "life-aom", "pc-gross", "pc-net")
     names = {m.key: m.name for m in registry.MODULES}
-    assert names == {"life-expenses": "Prism-17", "life-csm": "Prism-CSM", "life-aom": "Prism-AoM",
-                     "pc-gross": "Prism-PC-Bridge", "pc-net": "Prism-RI"}
+    assert names == {"life-expenses": "Lumen-17", "life-csm": "Lumen-CSM", "life-aom": "Lumen-AoM",
+                     "pc-gross": "Lumen-PC-Bridge", "pc-net": "Lumen-RI"}
 
 
 def test_registry_integrity_is_clean():
@@ -112,13 +112,13 @@ def test_urls_and_dois():
         assert m.install_hint.startswith(f'pip install "{m.distribution} @ git+https://')
         if m.doi:
             assert m.doi_url == f"https://doi.org/{m.doi}"
-    assert registry.get("life-expenses").repo_url.endswith("/prism-17-ifrs17-expenses")
+    assert registry.get("life-expenses").repo_url.endswith("/lumen-17-ifrs17-expenses")
     assert registry.get("life-expenses").doi == "10.5281/zenodo.25092978"
 
 
 def test_integrity_catches_cross_domain_and_bad_doi():
-    life = make_module("a", "fakeprism.ok", domain=LIFE)
-    pc = make_module("b", "fakeprism.ok", domain=PC)
+    life = make_module("a", "fakelumen.ok", domain=LIFE)
+    pc = make_module("b", "fakelumen.ok", domain=PC)
     errors = registry.integrity_errors((life, pc))
     assert any("both domains" in e for e in errors)
     assert any("duplicate import_name" in e for e in errors)
@@ -172,7 +172,7 @@ def test_status_json(capsys, none_installed):
 def test_run_missing_module_is_actionable(capsys, none_installed, tmp_path):
     code, _, err = run_cli(capsys, "run", "pc-net", "--workdir", str(tmp_path))
     assert code == cli.EXIT_USAGE
-    assert "Prism-RI (pc-net) is not installed" in err
+    assert "Lumen-RI (pc-net) is not installed" in err
     assert registry.get("pc-net").install_hint in err
     assert "Traceback" not in err
 
@@ -200,8 +200,8 @@ def test_run_all_strict_fails_when_modules_are_missing(capsys, none_installed, t
 
 
 def test_run_all_sequence_with_pass_fail_and_skip(capsys, fake_pkg, monkeypatch, tmp_path):
-    good = make_module("good", "fakeprism.ok")
-    bad = make_module("bad", "fakeprism.bad")
+    good = make_module("good", "fakelumen.ok")
+    bad = make_module("bad", "fakelumen.bad")
     absent = Module("absent", "Absent", "no-such-dist-xyz", "no_such_pkg_xyz", LIFE, "", "",
                     pipeline=(Step("x", "no_such_pkg_xyz"),))
     monkeypatch.setattr(registry, "MODULES", (good, bad, absent))
@@ -224,7 +224,7 @@ def test_run_all_sequence_with_pass_fail_and_skip(capsys, fake_pkg, monkeypatch,
 
 
 def test_run_single_module_passes(capsys, fake_pkg, monkeypatch, tmp_path):
-    monkeypatch.setattr(registry, "MODULES", (make_module("pc-net", "fakeprism.ok"),))
+    monkeypatch.setattr(registry, "MODULES", (make_module("pc-net", "fakelumen.ok"),))
     code, out, _ = run_cli(capsys, "run", "pc-net", "--workdir", str(tmp_path))
     assert code == 0
     assert "Suite close: PASSED" in out
@@ -236,13 +236,13 @@ def test_verify_runs_pytest_gates_from_source_checkout(fake_pkg, monkeypatch, tm
     (repo / "tests").mkdir(parents=True)
     (repo / "tests" / "test_gate.py").write_text("def test_gate():\n    assert 1 + 1 == 2\n")
     monkeypatch.setattr(Module, "source_checkout", lambda self: repo)
-    result = orchestrator.run_module(make_module("good", "fakeprism.ok"), tmp_path / "w", verify=True,
+    result = orchestrator.run_module(make_module("good", "fakelumen.ok"), tmp_path / "w", verify=True,
                                      echo=lambda s: None)
     assert result.status == "passed"
     assert result.verify is not None and result.verify.ok
 
     (repo / "tests" / "test_gate.py").write_text("def test_gate():\n    assert False\n")
-    result = orchestrator.run_module(make_module("good", "fakeprism.ok"), tmp_path / "w2", verify=True,
+    result = orchestrator.run_module(make_module("good", "fakelumen.ok"), tmp_path / "w2", verify=True,
                                      echo=lambda s: None)
     assert result.status == "failed"
     assert "control gates" in result.message
@@ -260,28 +260,28 @@ def test_verify_command_with_nothing_installed(capsys, none_installed):
 
 
 def test_verify_flags_missing_entry_point(capsys, fake_pkg, monkeypatch):
-    monkeypatch.setattr(registry, "MODULES", (make_module("x", "fakeprism.missing"),))
+    monkeypatch.setattr(registry, "MODULES", (make_module("x", "fakelumen.missing"),))
     code, out, _ = run_cli(capsys, "verify")
     assert code == cli.EXIT_FAILED
-    assert "entry point(s) not found: fakeprism.missing" in out
+    assert "entry point(s) not found: fakelumen.missing" in out
 
 
 # --- bundle-docs ------------------------------------------------------------------------------------
 
 def test_bundle_docs_builds_release_zip(capsys, tmp_path):
     sources = tmp_path / "sources"
-    ri = sources / "Prism-RI"
+    ri = sources / "Lumen-RI"
     (ri / "docs").mkdir(parents=True)
-    (ri / "src" / "prism_ri" / "__pycache__").mkdir(parents=True)
+    (ri / "src" / "lumen_ri" / "__pycache__").mkdir(parents=True)
     (ri / "lite").mkdir()
     (ri / ".git").mkdir()
     (ri / "README.md").write_text("# RI")
     (ri / "docs" / "white-paper.md").write_text("# WP")
-    (ri / "src" / "prism_ri" / "__init__.py").write_text("")
-    (ri / "src" / "prism_ri" / "__pycache__" / "x.pyc").write_text("")
+    (ri / "src" / "lumen_ri" / "__init__.py").write_text("")
+    (ri / "src" / "lumen_ri" / "__pycache__" / "x.pyc").write_text("")
     (ri / "lite" / "index.html").write_text("<html/>")
     (ri / ".git" / "HEAD").write_text("ref")
-    rendered = tmp_path / "rendered" / "Prism-RI"
+    rendered = tmp_path / "rendered" / "Lumen-RI"
     rendered.mkdir(parents=True)
     (rendered / "white-paper.pdf").write_bytes(b"%PDF")
 
@@ -289,23 +289,23 @@ def test_bundle_docs_builds_release_zip(capsys, tmp_path):
                            str(tmp_path / "rendered"), "--out", str(tmp_path / "dist"), "--version", "v1.2.3")
 
     assert code == 0
-    zpath = tmp_path / "dist" / "prism-suite-v1.2.3-complete.zip"
+    zpath = tmp_path / "dist" / "lumen-suite-v1.2.3-complete.zip"
     assert zpath.is_file()
     names = set(zipfile.ZipFile(zpath).namelist())
-    root = "prism-suite-v1.2.3"
-    assert f"{root}/Prism-RI/README.md" in names
-    assert f"{root}/Prism-RI/docs/white-paper.md" in names
-    assert f"{root}/Prism-RI/lite/index.html" in names
-    assert f"{root}/white-papers/Prism-RI/white-paper.pdf" in names
+    root = "lumen-suite-v1.2.3"
+    assert f"{root}/Lumen-RI/README.md" in names
+    assert f"{root}/Lumen-RI/docs/white-paper.md" in names
+    assert f"{root}/Lumen-RI/lite/index.html" in names
+    assert f"{root}/white-papers/Lumen-RI/white-paper.pdf" in names
     assert not any("__pycache__" in n or ".git/" in n for n in names)
     manifest = json.loads(zipfile.ZipFile(zpath).read(f"{root}/MANIFEST.json"))
     status = {m["name"]: m["status"] for m in manifest["modules"]}
-    assert status == {"Prism-17": "missing", "Prism-CSM": "missing", "Prism-AoM": "missing", "Prism-PC-Bridge": "missing",
-                      "Prism-RI": "bundled"}
+    assert status == {"Lumen-17": "missing", "Lumen-CSM": "missing", "Lumen-AoM": "missing", "Lumen-PC-Bridge": "missing",
+                      "Lumen-RI": "bundled"}
     assert "1 of 5 modules" in out
 
 
 def test_bundle_docs_missing_sources_is_actionable(capsys, tmp_path):
     code, _, err = run_cli(capsys, "bundle-docs", "--sources", str(tmp_path / "nope"))
     assert code == cli.EXIT_USAGE
-    assert "git clone https://github.com/fxcarttanneur/prism-17-ifrs17-expenses.git" in err
+    assert "git clone https://github.com/fxcarttanneur/lumen-17-ifrs17-expenses.git" in err

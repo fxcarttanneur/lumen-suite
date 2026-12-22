@@ -1,4 +1,4 @@
-"""Static metadata for the five Prism modules: where they live, what they cover, how to run them.
+"""Static metadata for the five Lumen modules: where they live, what they cover, how to run them.
 
 Nothing here computes anything actuarial. Each module's pipeline is a list of ``python -m`` calls
 into the upstream package's own public entry points. ``{data}`` and ``{out}`` in step arguments are
@@ -38,7 +38,7 @@ class Step:
 @dataclass(frozen=True)
 class Module:
     key: str                      # CLI name, e.g. "pc-net"
-    name: str                     # product name, e.g. "Prism-RI"
+    name: str                     # product name, e.g. "Lumen-RI"
     distribution: str             # pip distribution name
     import_name: str              # top-level Python package
     domain: str                   # LIFE or PC, never both
@@ -88,7 +88,7 @@ class Module:
         """Repository root when the module is installed from a local checkout (``pip install -e``).
 
         Read from the PEP 610 ``direct_url.json`` record. Its ``tests/`` folder holds the module's
-        pytest control gates, which ``prism run --verify`` executes.
+        pytest control gates, which ``lumen run --verify`` executes.
         """
         try:
             text = distribution(self.distribution).read_text("direct_url.json")
@@ -113,75 +113,75 @@ class Module:
 MODULES: tuple[Module, ...] = (
     Module(
         key="life-expenses",
-        name="Prism-17",
-        distribution="prism17",
-        import_name="prism17",
+        name="Lumen-17",
+        distribution="lumen17",
+        import_name="lumen17",
         domain=LIFE,
         scope="IFRS 17 GL expense attribution and two-stage step-down",
         standard="IFRS 17.B65-B66",
         doi="10.5281/zenodo.25092978",
         pipeline=(
-            Step("synthetic data", "prism17.data_generator", ("--year", "2026", "--seed", "17", "--out", "{data}")),
-            Step("monthly close FY2026", "prism17.pipeline", ("--data", "{data}", "--year", "2026", "--out", "{out}")),
+            Step("synthetic data", "lumen17.data_generator", ("--year", "2026", "--seed", "17", "--out", "{data}")),
+            Step("monthly close FY2026", "lumen17.pipeline", ("--data", "{data}", "--year", "2026", "--out", "{out}")),
         ),
-        repo="prism-17-ifrs17-expenses",
+        repo="lumen-17-ifrs17-expenses",
     ),
     Module(
         key="life-csm",
-        name="Prism-CSM",
-        distribution="prism-csm",
-        import_name="prism_csm",
+        name="Lumen-CSM",
+        distribution="lumen-csm",
+        import_name="lumen_csm",
         domain=LIFE,
         scope="Life CSM roll-forward (GMM and VFA) and FIS Prophet to SAP FPSL tie-out",
         standard="IFRS 17.38-46, B96-B119",
         doi="10.5281/zenodo.25410862",
         pipeline=(
-            Step("synthetic data", "prism_csm.data_generator", ("--year", "2026", "--seed", "17", "--out", "{data}")),
-            Step("quarterly CSM close FY2026", "prism_csm.pipeline", ("--data", "{data}", "--year", "2026", "--out", "{out}")),
+            Step("synthetic data", "lumen_csm.data_generator", ("--year", "2026", "--seed", "17", "--out", "{data}")),
+            Step("quarterly CSM close FY2026", "lumen_csm.pipeline", ("--data", "{data}", "--year", "2026", "--out", "{out}")),
         ),
-        repo="prism-csm-ifrs17-reconciler",
+        repo="lumen-csm-ifrs17-reconciler",
     ),
     Module(
         key="life-aom",
-        name="Prism-AoM",
-        distribution="prism-aom",
-        import_name="prism_aom",
+        name="Lumen-AoM",
+        distribution="lumen-aom",
+        import_name="lumen_aom",
         domain=LIFE,
         scope="Life analysis of movement of the LRC (BEL, RA, CSM, LC) and CFO variance commentary",
         standard="IFRS 17.40-52, 101-104, B96-B119",
         doi="10.5281/zenodo.25489079",
         pipeline=(
-            Step("synthetic step runs", "prism_aom.data_generator", ("--seed", "17", "--out", "{data}")),
-            Step("quarterly AoM close FY2026", "prism_aom.pipeline", ("--data", "{data}", "--year", "2026", "--out", "{out}")),
+            Step("synthetic step runs", "lumen_aom.data_generator", ("--seed", "17", "--out", "{data}")),
+            Step("quarterly AoM close FY2026", "lumen_aom.pipeline", ("--data", "{data}", "--year", "2026", "--out", "{out}")),
         ),
-        repo="prism-aom",
+        repo="lumen-aom",
     ),
     Module(
         key="pc-gross",
-        name="Prism-PC-Bridge",
-        distribution="prism-pc-bridge",
-        import_name="prism_pc",
+        name="Lumen-PC-Bridge",
+        distribution="lumen-pc-bridge",
+        import_name="lumen_pc",
         domain=PC,
         scope="Gross P&C Swiss Local GAAP (CO/FINMA) to IFRS 17 PAA combined ratio walk",
         standard="IFRS 17.53-59 (PAA), LIC",
         doi="10.5281/zenodo.25380818",
         pipeline=(
-            Step("synthetic data", "prism_pc.data_generator", ("--out", "{data}")),
-            Step("dual-ledger close", "prism_pc.bridge_reconciler", ("--data", "{data}", "--out", "{out}")),
+            Step("synthetic data", "lumen_pc.data_generator", ("--out", "{data}")),
+            Step("dual-ledger close", "lumen_pc.bridge_reconciler", ("--data", "{data}", "--out", "{out}")),
         ),
     ),
     Module(
         key="pc-net",
-        name="Prism-RI",
-        distribution="prism-ri",
-        import_name="prism_ri",
+        name="Lumen-RI",
+        distribution="lumen-ri",
+        import_name="lumen_ri",
         domain=PC,
         scope="P&C reinsurance held and gross-to-net close bridge",
         standard="IFRS 17.60-70A",
         doi="10.5281/zenodo.25393819",
         pipeline=(
-            Step("synthetic data", "prism_ri.data_generator", ("--data-dir", "{data}")),
-            Step("gross-to-net close", "prism_ri.ri_bridge", ("--data-dir", "{data}", "--out-dir", "{out}")),
+            Step("synthetic data", "lumen_ri.data_generator", ("--data-dir", "{data}")),
+            Step("gross-to-net close", "lumen_ri.ri_bridge", ("--data-dir", "{data}", "--out-dir", "{out}")),
         ),
     ),
 )
