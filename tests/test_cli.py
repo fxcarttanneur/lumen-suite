@@ -11,6 +11,7 @@ import subprocess
 import sys
 import tomllib
 import zipfile
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -64,11 +65,11 @@ def run_cli(capsys, *argv: str) -> tuple[int, str, str]:
 
 # --- packaging --------------------------------------------------------------------------------------
 
-def test_pyproject_pins_all_six_repos_by_git_https():
+def test_pyproject_depends_on_the_free_module_only():
     data = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
-    deps = " ".join(data["project"]["dependencies"])
-    for repo in ("lumen-17-ifrs17-expenses", "lumen-csm-ifrs17-reconciler", "lumen-aom", "lumen-life-bridge", "Lumen-PC-Bridge", "Lumen-RI"):
-        assert f"git+https://github.com/fxcarttanneur/{repo}.git" in deps
+    # A private repository here would break `pip install` for every public user.
+    assert data["project"]["dependencies"] == [
+        "lumen17 @ git+https://github.com/fxcarttanneur/lumen-17-ifrs17-expenses.git"]
     assert data["project"]["scripts"]["lumen"] == "lumen_suite.cli:main"
     assert "pytest" in " ".join(data["project"]["optional-dependencies"]["dev"])
 
@@ -110,11 +111,31 @@ def test_domain_separation():
 def test_urls_and_dois():
     for m in registry.MODULES:
         assert m.repo_url == f"https://github.com/fxcarttanneur/{m.repo_slug}"
-        assert m.install_hint.startswith(f'pip install "{m.distribution} @ git+https://')
         if m.doi:
             assert m.doi_url == f"https://doi.org/{m.doi}"
     assert registry.get("life-expenses").repo_url.endswith("/lumen-17-ifrs17-expenses")
     assert registry.get("life-expenses").doi == "10.5281/zenodo.25092978"
+
+
+def test_only_lumen_17_is_free():
+    assert [m.key for m in registry.MODULES if not m.is_commercial] == ["life-expenses"]
+
+
+def test_install_hint_depends_on_edition():
+    assert registry.get("life-expenses").install_hint == (
+        'pip install "lumen17 @ git+https://github.com/fxcarttanneur/lumen-17-ifrs17-expenses.git"')
+    for m in registry.MODULES:
+        if m.is_commercial:
+            assert "pip install" not in m.install_hint and "github.com" not in m.install_hint
+    csm = registry.get("life-csm")
+    assert replace(csm, listing_url=None).install_hint.endswith(f"not on sale yet -> {csm.docs_url}")
+    assert replace(csm, listing_url="https://example.com/csm").install_hint == (
+        "Available as commercial AI Skill & Python module -> https://example.com/csm")
+
+
+def test_integrity_catches_unknown_tier():
+    bad = replace(make_module("a", "fakelumen.ok"), tier="premium")
+    assert any("tier" in e for e in registry.integrity_errors((bad,)))
 
 
 def test_integrity_catches_cross_domain_and_bad_doi():
@@ -157,6 +178,7 @@ def test_status_without_any_module_gives_install_instructions(capsys, none_insta
     assert out.count("not installed") == 6
     for m in registry.MODULES:
         assert m.install_hint in out
+    assert out.index("Free / Open Core:") < out.index("pip install") < out.index("Commercial:")
     assert "Traceback" not in out
 
 
@@ -165,6 +187,7 @@ def test_status_json(capsys, none_installed):
     assert code == 0
     data = json.loads(out)
     assert [r["key"] for r in data["modules"]] == list(registry.RUN_ORDER)
+    assert [r["tier"] for r in data["modules"]] == ["open"] + ["commercial"] * 5
     assert all(r["installed"] is False and r["version"] is None for r in data["modules"])
 
 
@@ -192,7 +215,7 @@ def test_run_all_with_nothing_installed_writes_skipped_summary(capsys, none_inst
     summary = json.loads((tmp_path / orchestrator.SUMMARY_FILENAME).read_text(encoding="utf-8"))
     assert summary["overall_status"] == "skipped"
     assert summary["counts"] == {"passed": 0, "failed": 0, "skipped": 6}
-    assert all("pip install" in m["message"] for m in summary["modules"])
+    assert all(registry.get(m["key"]).install_hint in m["message"] for m in summary["modules"])
 
 
 def test_run_all_strict_fails_when_modules_are_missing(capsys, none_installed, tmp_path):
@@ -269,7 +292,7 @@ def test_verify_flags_missing_entry_point(capsys, fake_pkg, monkeypatch):
 
 # --- bundle-docs ------------------------------------------------------------------------------------
 
-def test_bundle_docs_builds_release_zip(capsys, tmp_path):
+def test_bundle_docs_builds_complete_zip(capsys, tmp_path):
     sources = tmp_path / "sources"
     ri = sources / "Lumen-RI"
     (ri / "docs").mkdir(parents=True)
@@ -287,7 +310,8 @@ def test_bundle_docs_builds_release_zip(capsys, tmp_path):
     (rendered / "white-paper.pdf").write_bytes(b"%PDF")
 
     code, out, _ = run_cli(capsys, "bundle-docs", "--sources", str(sources), "--rendered",
-                           str(tmp_path / "rendered"), "--out", str(tmp_path / "dist"), "--version", "v1.2.3")
+                           str(tmp_path / "rendered"), "--out", str(tmp_path / "dist"), "--version", "v1.2.3",
+                           "--include-commercial")
 
     assert code == 0
     zpath = tmp_path / "dist" / "lumen-suite-v1.2.3-complete.zip"
@@ -305,6 +329,20 @@ def test_bundle_docs_builds_release_zip(capsys, tmp_path):
                       "Lumen-Life-Bridge": "missing", "Lumen-PC-Bridge": "missing",
                       "Lumen-RI": "bundled"}
     assert "1 of 6 modules" in out
+
+
+def test_bundle_docs_leaves_commercial_modules_out_by_default(capsys, tmp_path):
+    for name in ("Lumen-17", "Lumen-RI"):
+        (tmp_path / "sources" / name / "src").mkdir(parents=True)
+        (tmp_path / "sources" / name / "src" / "engine.py").write_text("")
+    code, out, _ = run_cli(capsys, "bundle-docs", "--sources", str(tmp_path / "sources"),
+                           "--out", str(tmp_path / "dist"), "--version", "1.2.3")
+    assert code == 0
+    zf = zipfile.ZipFile(tmp_path / "dist" / "lumen-suite-v1.2.3-community.zip")
+    assert "lumen-suite-v1.2.3/Lumen-17/src/engine.py" in zf.namelist()
+    assert not any("Lumen-RI" in n for n in zf.namelist())
+    manifest = json.loads(zf.read("lumen-suite-v1.2.3/MANIFEST.json"))
+    assert [m["status"] for m in manifest["modules"]] == ["bundled"] + ["commercial"] * 5
 
 
 def test_bundle_docs_missing_sources_is_actionable(capsys, tmp_path):

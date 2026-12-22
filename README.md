@@ -5,18 +5,28 @@ One command line, one close run and one release archive for the six Lumen actuar
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25489089.svg)](https://doi.org/10.5281/zenodo.25489089) Releases of lumen-suite are archived on Zenodo; cite all versions with [10.5281/zenodo.25489089](https://doi.org/10.5281/zenodo.25489089).
 
 `lumen-suite` is an umbrella package. It holds no actuarial formulas, datasets or valuation engines
-of its own: it installs the six upstream repositories as dependencies, calls their public entry
-points in sequence, and writes a single close summary for the group. The suite itself uses only the
+of its own: it finds the modules you have installed, calls their public entry points in sequence,
+and writes a single close summary for the group. The suite itself uses only the
 Python standard library.
 
-| CLI key | Repository | Domain | Scope | Standard | Zenodo DOI |
-|---|---|---|---|---|---|
-| `life-expenses` | [Lumen-17](https://github.com/fxcarttanneur/lumen-17-ifrs17-expenses) | Life | GL expense attribution and two-stage step-down | IFRS 17.B65-B66 | [10.5281/zenodo.25092978](https://doi.org/10.5281/zenodo.25092978) |
-| `life-csm` | [Lumen-CSM](https://github.com/fxcarttanneur/lumen-csm-ifrs17-reconciler) | Life | CSM roll-forward (GMM and VFA) and FIS Prophet to SAP FPSL tie-out | IFRS 17.38-46, B96-B119 | [10.5281/zenodo.25410862](https://doi.org/10.5281/zenodo.25410862) |
-| `life-aom` | [Lumen-AoM](https://github.com/fxcarttanneur/lumen-aom) | Life | Analysis of movement of the LRC (BEL, RA, CSM, loss component) and CFO variance commentary, GMM and VFA | IFRS 17.40-52, 101-104, B96-B119 | [10.5281/zenodo.25489079](https://doi.org/10.5281/zenodo.25489079) |
-| `life-bridge` | [Lumen-Life-Bridge](https://github.com/fxcarttanneur/lumen-life-bridge) | Life | Swiss statutory (CO/FINMA) to IFRS 17 equity and profit bridge, GMM and VFA | IFRS 17.33-47, 88, B119; CO, AVO-FINMA | [10.5281/zenodo.25533879](https://doi.org/10.5281/zenodo.25533879) |
-| `pc-gross` | [Lumen-PC-Bridge](https://github.com/fxcarttanneur/Lumen-PC-Bridge) | P&C | Gross Swiss Local GAAP (CO/FINMA) to IFRS 17 PAA combined ratio walk | IFRS 17.53-59, LIC | [10.5281/zenodo.25380818](https://doi.org/10.5281/zenodo.25380818) |
-| `pc-net` | [Lumen-RI](https://github.com/fxcarttanneur/Lumen-RI) | P&C | Reinsurance held and gross-to-net close bridge | IFRS 17.60-70A | [10.5281/zenodo.25393819](https://doi.org/10.5281/zenodo.25393819) |
+## Editions
+
+**Community (free, MIT).** This repository and Lumen-17. Together they run a full IFRS 17 expense
+close from the command line on synthetic data.
+
+**Commercial.** Lumen-CSM, Lumen-AoM, Lumen-Life-Bridge, Lumen-PC-Bridge and Lumen-RI are
+commercial AI Skill and Python module packages, not on sale yet. Their documentation is public. The
+versions released before the change, in December 2026, stay under the MIT licence and stay archived
+on Zenodo under the DOIs below.
+
+| CLI key | Module | Edition | Domain | Scope | Standard | Zenodo DOI |
+|---|---|---|---|---|---|---|
+| `life-expenses` | [Lumen-17](https://github.com/fxcarttanneur/lumen-17-ifrs17-expenses) | Free | Life | GL expense attribution and two-stage step-down | IFRS 17.B65-B66 | [10.5281/zenodo.25092978](https://doi.org/10.5281/zenodo.25092978) |
+| `life-csm` | [Lumen-CSM](https://fx-cart-tanneur.gitbook.io/fx-cart-tanneur-docs/lumen-csm) | Commercial | Life | CSM roll-forward (GMM and VFA) and FIS Prophet to SAP FPSL tie-out | IFRS 17.38-46, B96-B119 | [10.5281/zenodo.25410862](https://doi.org/10.5281/zenodo.25410862) |
+| `life-aom` | [Lumen-AoM](https://fx-cart-tanneur.gitbook.io/fx-cart-tanneur-docs/lumen-aom) | Commercial | Life | Analysis of movement of the LRC (BEL, RA, CSM, loss component) and CFO variance commentary, GMM and VFA | IFRS 17.40-52, 101-104, B96-B119 | [10.5281/zenodo.25489079](https://doi.org/10.5281/zenodo.25489079) |
+| `life-bridge` | [Lumen-Life-Bridge](https://fx-cart-tanneur.gitbook.io/fx-cart-tanneur-docs/lumen-life-bridge) | Commercial | Life | Swiss statutory (CO/FINMA) to IFRS 17 equity and profit bridge, GMM and VFA | IFRS 17.33-47, 88, B119; CO, AVO-FINMA | [10.5281/zenodo.25533879](https://doi.org/10.5281/zenodo.25533879) |
+| `pc-gross` | [Lumen-PC-Bridge](https://fx-cart-tanneur.gitbook.io/fx-cart-tanneur-docs/lumen-pc-bridge) | Commercial | P&C | Gross Swiss Local GAAP (CO/FINMA) to IFRS 17 PAA combined ratio walk | IFRS 17.53-59, LIC | [10.5281/zenodo.25380818](https://doi.org/10.5281/zenodo.25380818) |
+| `pc-net` | [Lumen-RI](https://fx-cart-tanneur.gitbook.io/fx-cart-tanneur-docs/lumen-ri) | Commercial | P&C | Reinsurance held and gross-to-net close bridge | IFRS 17.60-70A | [10.5281/zenodo.25393819](https://doi.org/10.5281/zenodo.25393819) |
 
 Life logic (Lumen-CSM, Lumen-AoM, Lumen-Life-Bridge) and P&C PAA/LIC logic (Lumen-PC-Bridge, Lumen-RI) stay in separate
 packages. The registry enforces this: a package can belong to one domain only, and a module's
@@ -40,30 +50,28 @@ Estimates and targets describe a typical manual close; no real close was observe
 
 Python 3.11 or later.
 
-**Everything** (the CLI plus all six modules, pulled from GitHub):
+**The Community edition** (the CLI plus Lumen-17):
+
+```bash
+pip install "lumen-suite @ git+https://github.com/fxcarttanneur/lumen-suite.git"
+lumen run life-expenses
+```
+
+**A commercial module:** install the package you received into the same Python environment. The
+suite finds it by its package name, and `lumen status` then lists its version.
+
+**The CLI alone**, or to work on the suite itself:
 
 ```bash
 git clone https://github.com/fxcarttanneur/lumen-suite.git
 cd lumen-suite
-pip install -e ".[dev]"
-```
-
-**The CLI alone**, for example when you already have some modules checked out locally:
-
-```bash
 pip install -e ".[dev]" --no-deps
 pip install pytest          # --no-deps skips the dev extra's pytest too
-lumen status                # shows which modules are missing and the exact command to add each
-```
-
-**One module at a time:**
-
-```bash
-pip install "lumen-ri @ git+https://github.com/fxcarttanneur/Lumen-RI.git"
+lumen status                # shows which modules are missing and how to get each one
 ```
 
 To have `lumen run --verify` run a module's own pytest control gates, install that module from a
-local checkout with `pip install -e path/to/Lumen-RI`. The suite finds the checkout's `tests/`
+local checkout with `pip install -e path/to/Lumen-17`. The suite finds the checkout's `tests/`
 folder through the package's install record.
 
 > On Windows with the Microsoft Store Python, `pip` puts `lumen.exe` in a user Scripts folder that
@@ -76,7 +84,7 @@ folder through the package's install record.
 lumen status [--json]
 lumen run {life-expenses,life-csm,life-aom,life-bridge,pc-gross,pc-net,all} [--verify] [--workdir DIR] [--summary FILE] [--strict]
 lumen verify [--strict]
-lumen bundle-docs --sources DIR [--rendered DIR] [--out DIR] [--version X.Y.Z]
+lumen bundle-docs --sources DIR [--rendered DIR] [--out DIR] [--version X.Y.Z] [--include-commercial]
 lumen --version
 ```
 
@@ -84,25 +92,38 @@ lumen --version
 
 ### `lumen status`
 
-Lists the six modules with installed version, domain, scope, accounting references and DOI. Missing
-modules are listed with the `pip install` line that adds them. It never fails because a module is
+Lists the six modules with installed version, domain, edition, scope, accounting references and DOI.
+A missing free module is listed with the `pip install` line that adds it, a missing commercial one
+with the page that describes it. It never fails because a module is
 absent. `--json` prints the same as machine-readable JSON.
 
 ```text
-MODULE          REPOSITORY        VERSION         DOMAIN DOI
---------------------------------------------------------------------------------
-life-expenses   Lumen-17          not installed   Life   10.5281/zenodo.25092978
-life-csm        Lumen-CSM         not installed   Life   10.5281/zenodo.25410862
-life-aom        Lumen-AoM         not installed   Life   10.5281/zenodo.25489079
-life-bridge     Lumen-Life-Bridge not installed   Life   10.5281/zenodo.25533879
-pc-gross        Lumen-PC-Bridge   0.1.0           P&C    10.5281/zenodo.25380818
-pc-net          Lumen-RI          0.1.0           P&C    10.5281/zenodo.25393819
+MODULE          REPOSITORY        VERSION         DOMAIN EDITION    DOI
+-------------------------------------------------------------------------------------------
+life-expenses   Lumen-17          not installed   Life   open       10.5281/zenodo.25092978
+                IFRS 17 GL expense attribution and two-stage step-down [IFRS 17.B65-B66]
+life-csm        Lumen-CSM         not installed   Life   commercial 10.5281/zenodo.25410862
+                Life CSM roll-forward (GMM and VFA) and FIS Prophet to SAP FPSL tie-out [IFRS 17.38-46, B96-B119]
+life-aom        Lumen-AoM         not installed   Life   commercial 10.5281/zenodo.25489079
+                Life analysis of movement of the LRC (BEL, RA, CSM, LC) and CFO variance commentary [IFRS 17.40-52, 101-104, B96-B119]
+life-bridge     Lumen-Life-Bridge not installed   Life   commercial 10.5281/zenodo.25533879
+                Life Swiss statutory (CO/FINMA) to IFRS 17 equity and profit bridge, GMM and VFA [IFRS 17.33-47, 88, B119; CO, AVO-FINMA]
+pc-gross        Lumen-PC-Bridge   not installed   P&C    commercial 10.5281/zenodo.25380818
+                Gross P&C Swiss Local GAAP (CO/FINMA) to IFRS 17 PAA combined ratio walk [IFRS 17.53-59 (PAA), LIC]
+pc-net          Lumen-RI          not installed   P&C    commercial 10.5281/zenodo.25393819
+                P&C reinsurance held and gross-to-net close bridge [IFRS 17.60-70A]
 
-2 of 6 modules installed. To add the missing ones:
-  pip install "lumen17 @ git+https://github.com/fxcarttanneur/lumen-17-ifrs17-expenses.git"
-  pip install "lumen-csm @ git+https://github.com/fxcarttanneur/lumen-csm-ifrs17-reconciler.git"
-  pip install "lumen-aom @ git+https://github.com/fxcarttanneur/lumen-aom.git"
-  pip install "lumen-life-bridge @ git+https://github.com/fxcarttanneur/lumen-life-bridge.git"
+0 of 6 modules installed.
+
+Free / Open Core:
+  life-expenses  pip install "lumen17 @ git+https://github.com/fxcarttanneur/lumen-17-ifrs17-expenses.git"
+
+Commercial:
+  life-csm       Commercial AI Skill & Python module, not on sale yet -> https://fx-cart-tanneur.gitbook.io/fx-cart-tanneur-docs/lumen-csm
+  life-aom       Commercial AI Skill & Python module, not on sale yet -> https://fx-cart-tanneur.gitbook.io/fx-cart-tanneur-docs/lumen-aom
+  life-bridge    Commercial AI Skill & Python module, not on sale yet -> https://fx-cart-tanneur.gitbook.io/fx-cart-tanneur-docs/lumen-life-bridge
+  pc-gross       Commercial AI Skill & Python module, not on sale yet -> https://fx-cart-tanneur.gitbook.io/fx-cart-tanneur-docs/lumen-pc-bridge
+  pc-net         Commercial AI Skill & Python module, not on sale yet -> https://fx-cart-tanneur.gitbook.io/fx-cart-tanneur-docs/lumen-ri
 ```
 
 ### `lumen run <module>`
@@ -121,11 +142,11 @@ package's own entry point, so modules never share state:
 
 Inputs and outputs go to `<workdir>/<key>/data` and `<workdir>/<key>/outputs` (default work
 directory `lumen_runs/`), never into the installed packages. If the module is not installed, the
-command says so, prints the install line and exits with code 2.
+command says so, prints how to get it and exits with code 2.
 
 ### `lumen run all --verify`
 
-Runs every installed module in the order above, skipping the missing ones with an install hint.
+Runs every installed module in the order above, skipping the missing ones with a note on how to get them.
 With `--verify`, after a module's pipeline passes, its pytest control gates run from its source
 checkout; a module installed from a wheel has no tests on disk, so its pipeline's built-in controls
 are the gate. The run writes `suite_close_summary.json`:
@@ -156,15 +177,18 @@ stay inside their own package) and that every installed module's entry points ca
 
 ### `lumen bundle-docs`
 
-Packages cloned module repositories into `lumen-suite-vX.Y.Z-complete.zip`: per module its README,
+Packages cloned module repositories into `lumen-suite-vX.Y.Z-community.zip`: per module its README,
 licence, citation file, `pyproject.toml`, `src/`, `docs/`, `notebooks/`, `lite/` (JupyterLite),
 `data/`, `tests/`, `governance/` and `scripts/`, plus any compiled white papers from `--rendered`
-under `white-papers/<repo>/`. Git metadata, caches and build folders are left out. A
-`MANIFEST.json` in the zip lists each module's DOI, file count and whether it was bundled or missing.
+under `white-papers/<module>/`. Git metadata, caches and build folders are left out. A
+`MANIFEST.json` in the zip lists each module's DOI, file count and status.
+
+Commercial modules are left out even when a checkout is present. `--include-commercial` adds them
+and names the file `...-complete.zip`; that file holds their source code, so never publish it.
 
 ```bash
 mkdir sources
-git clone https://github.com/fxcarttanneur/Lumen-RI.git sources/Lumen-RI
+git clone https://github.com/fxcarttanneur/lumen-17-ifrs17-expenses.git sources/Lumen-17
 lumen bundle-docs --sources sources --out dist --version 0.3.0
 ```
 
@@ -178,25 +202,25 @@ lumen bundle-docs --sources sources --out dist --version 0.3.0
 
 ## Continuous integration
 
-`.github/workflows/ci.yml` has two jobs:
+`.github/workflows/ci.yml` has three jobs:
 
 - **CLI only** installs the suite with `--no-deps` on Linux, Windows and macOS for Python 3.11 to
   3.13, then runs `lumen --help`, `lumen status`, `lumen verify` and `pytest`. This proves the
   no-modules path works everywhere.
-- **Orchestration across all modules** clones each module repository, installs it editable and runs
-  `lumen run all --verify`, uploading the close summary and audit packs as an artifact. A repository
-  that cannot be cloned is reported as a warning and skipped.
+- **Community edition** clones Lumen-17, runs `lumen run life-expenses --verify` and uploads the close
+  summary and audit packs as an artifact.
+- **Orchestration across all modules** also clones the five commercial modules and runs
+  `lumen run all --verify`. It needs the repository secret `LUMEN_REPOS_TOKEN`, a fine-grained token
+  with read-only Contents access to those five repositories. Without it, as in a pull request from a
+  fork, they are skipped. This repository's logs are public, so the job shows only each module's
+  version and result, never its output.
 
 ## Release bundle
 
-`.github/workflows/bundle_release.yml` runs on a `v*` tag or by hand. It clones the six
-repositories (Lumen-17 lives at `lumen-17-ifrs17-expenses`, Lumen-CSM at `lumen-csm-ifrs17-reconciler`, Lumen-AoM at `lumen-aom`, Lumen-Life-Bridge at `lumen-life-bridge`), renders Quarto documents and each module's `docs/white-paper.md` and chapter set with
-Pandoc (HTML and DOCX), builds the zip with `lumen bundle-docs`, and attaches
-`lumen-suite-vX.Y.Z-complete.zip` to the GitHub Release. Turn on the Zenodo GitHub integration for
-this repository and every release is archived with its own DOI.
-
-If any module repository is private, add a read-only token as the repository secret
-`LUMEN_REPOS_TOKEN`; both workflows use it for cloning when present.
+`.github/workflows/bundle_release.yml` runs on a `v*` tag or by hand. It clones Lumen-17, renders its
+documentation with Pandoc, builds the zip with `lumen bundle-docs`, and attaches
+`lumen-suite-vX.Y.Z-community.zip` to the GitHub Release. It never clones the commercial modules,
+because release files are public.
 
 ## Development
 
@@ -227,4 +251,5 @@ result.
 
 ## Licence
 
-MIT. Each upstream module carries its own licence and citation file.
+MIT for this repository. Lumen-17 is also MIT. The commercial modules have their own licence; their
+versions published before the change remain MIT.

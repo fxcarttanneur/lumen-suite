@@ -96,7 +96,7 @@ def run_module(module: Module, workdir: Path, verify: bool = False, echo: Echo =
     version = module.installed_version()
     result = ModuleResult(module.key, module.name, module.domain, SKIPPED, version, module.doi)
     if version is None:
-        result.message = f"{module.name} is not installed. Install it with: {module.install_hint}"
+        result.message = f"{module.name} is not installed. {module.install_hint}"
         echo(f"[{module.key}] skipped: {result.message}")
         return result
 
@@ -197,8 +197,12 @@ def bundle(
     rendered: Path | str | None = None,
     modules: Iterable[Module] = MODULES,
     echo: Echo = print,
+    include_commercial: bool = False,
 ) -> tuple[Path, dict]:
-    """Package the cloned module repositories into ``lumen-suite-vX.Y.Z-complete.zip``.
+    """Package the cloned module repositories into ``lumen-suite-vX.Y.Z-community.zip``.
+
+    Commercial modules are left out even when a checkout is present, because the zip is attached to
+    a public release. ``include_commercial`` packages them too, as ``...-complete.zip``, for private use.
 
     ``sources`` holds one checkout per module, named after the repository (``Lumen-RI`` ...).
     ``rendered`` optionally holds compiled white papers, laid out as ``<repo name>/<file>``.
@@ -208,14 +212,21 @@ def bundle(
     version = (version or __version__).lstrip("v")
     root = f"lumen-suite-v{version}"
     out_dir.mkdir(parents=True, exist_ok=True)
-    zpath = out_dir / f"{root}-complete.zip"
-    manifest: dict = {"suite_version": version, "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+    edition = "complete" if include_commercial else "community"
+    zpath = out_dir / f"{root}-{edition}.zip"
+    manifest: dict = {"suite_version": version, "edition": edition, "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
                       "modules": []}
     with zipfile.ZipFile(zpath, "w", compression=zipfile.ZIP_DEFLATED) as zf:
         for m in modules:
-            repo = _find_checkout(sources, m)
-            entry = {"key": m.key, "name": m.name, "repository": m.repo_url, "doi": m.doi, "files": 0,
+            entry = {"key": m.key, "name": m.name, "tier": m.tier,
+                     "repository": None if m.is_commercial else m.repo_url, "doi": m.doi, "files": 0,
                      "white_papers": []}
+            if m.is_commercial and not include_commercial:
+                entry["status"] = "commercial"
+                echo(f"[bundle] {m.name}: commercial module, left out")
+                manifest["modules"].append(entry)
+                continue
+            repo = _find_checkout(sources, m)
             if repo is None:
                 entry["status"] = "missing"
                 echo(f"[bundle] {m.name}: no checkout under {sources}, skipped")

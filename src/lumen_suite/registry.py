@@ -17,10 +17,15 @@ from urllib.parse import unquote, urlparse
 
 GITHUB_OWNER = "fxcarttanneur"
 GITHUB_BASE = f"https://github.com/{GITHUB_OWNER}"
+DOCS_BASE = "https://fx-cart-tanneur.gitbook.io/fx-cart-tanneur-docs"
 
 LIFE = "Life"
 PC = "P&C"
 DOMAINS = (LIFE, PC)
+
+OPEN = "open"              # free, public repository
+COMMERCIAL = "commercial"  # private repository, sold as an AI Skill and Python module
+TIERS = (OPEN, COMMERCIAL)
 
 
 @dataclass(frozen=True)
@@ -47,6 +52,8 @@ class Module:
     doi: str | None = None        # Zenodo concept DOI, None until archived
     pipeline: tuple[Step, ...] = field(default_factory=tuple)
     repo: str | None = None       # GitHub repository slug when it differs from the product name
+    tier: str = OPEN              # OPEN or COMMERCIAL
+    listing_url: str | None = None  # sales page of a commercial module, None until it is on sale
 
     @property
     def repo_slug(self) -> str:
@@ -65,8 +72,21 @@ class Module:
         return f"https://doi.org/{self.doi}" if self.doi else None
 
     @property
+    def docs_url(self) -> str:
+        return f"{DOCS_BASE}/{self.name.lower()}"
+
+    @property
+    def is_commercial(self) -> bool:
+        return self.tier == COMMERCIAL
+
+    @property
     def install_hint(self) -> str:
-        return f'pip install "{self.distribution} @ {self.git_url}"'
+        """How to get the module: a pip command when it is free, where to buy it when it is not."""
+        if not self.is_commercial:
+            return f'pip install "{self.distribution} @ {self.git_url}"'
+        if self.listing_url:
+            return f"Available as commercial AI Skill & Python module -> {self.listing_url}"
+        return f"Commercial AI Skill & Python module, not on sale yet -> {self.docs_url}"
 
     def installed_version(self) -> str | None:
         """Version of the installed distribution, or None when it is missing or unimportable."""
@@ -135,6 +155,7 @@ MODULES: tuple[Module, ...] = (
         scope="Life CSM roll-forward (GMM and VFA) and FIS Prophet to SAP FPSL tie-out",
         standard="IFRS 17.38-46, B96-B119",
         doi="10.5281/zenodo.25410862",
+        tier=COMMERCIAL,
         pipeline=(
             Step("synthetic data", "lumen_csm.data_generator", ("--year", "2026", "--seed", "17", "--out", "{data}")),
             Step("quarterly CSM close FY2026", "lumen_csm.pipeline", ("--data", "{data}", "--year", "2026", "--out", "{out}")),
@@ -150,6 +171,7 @@ MODULES: tuple[Module, ...] = (
         scope="Life analysis of movement of the LRC (BEL, RA, CSM, LC) and CFO variance commentary",
         standard="IFRS 17.40-52, 101-104, B96-B119",
         doi="10.5281/zenodo.25489079",
+        tier=COMMERCIAL,
         pipeline=(
             Step("synthetic step runs", "lumen_aom.data_generator", ("--seed", "17", "--out", "{data}")),
             Step("quarterly AoM close FY2026", "lumen_aom.pipeline", ("--data", "{data}", "--year", "2026", "--out", "{out}")),
@@ -165,6 +187,7 @@ MODULES: tuple[Module, ...] = (
         scope="Life Swiss statutory (CO/FINMA) to IFRS 17 equity and profit bridge, GMM and VFA",
         standard="IFRS 17.33-47, 88, B119; CO, AVO-FINMA",
         doi="10.5281/zenodo.25533879",
+        tier=COMMERCIAL,
         pipeline=(
             Step("synthetic statutory extracts", "lumen_life_bridge.data_generator", ("--seed", "17", "--out", "{data}")),
             Step("dual-basis close FY2026", "lumen_life_bridge.pipeline", ("--data", "{data}", "--year", "2026", "--out", "{out}")),
@@ -180,6 +203,7 @@ MODULES: tuple[Module, ...] = (
         scope="Gross P&C Swiss Local GAAP (CO/FINMA) to IFRS 17 PAA combined ratio walk",
         standard="IFRS 17.53-59 (PAA), LIC",
         doi="10.5281/zenodo.25380818",
+        tier=COMMERCIAL,
         pipeline=(
             Step("synthetic data", "lumen_pc.data_generator", ("--out", "{data}")),
             Step("dual-ledger close", "lumen_pc.bridge_reconciler", ("--data", "{data}", "--out", "{out}")),
@@ -194,6 +218,7 @@ MODULES: tuple[Module, ...] = (
         scope="P&C reinsurance held and gross-to-net close bridge",
         standard="IFRS 17.60-70A",
         doi="10.5281/zenodo.25393819",
+        tier=COMMERCIAL,
         pipeline=(
             Step("synthetic data", "lumen_ri.data_generator", ("--data-dir", "{data}")),
             Step("gross-to-net close", "lumen_ri.ri_bridge", ("--data-dir", "{data}", "--out-dir", "{out}")),
@@ -222,6 +247,8 @@ def integrity_errors(modules: tuple[Module, ...] = MODULES) -> list[str]:
     for m in modules:
         if m.domain not in DOMAINS:
             errors.append(f"{m.key}: domain {m.domain!r} is not one of {DOMAINS}")
+        if m.tier not in TIERS:
+            errors.append(f"{m.key}: tier {m.tier!r} is not one of {TIERS}")
         if not m.pipeline:
             errors.append(f"{m.key}: pipeline has no steps")
         for step in m.pipeline:
