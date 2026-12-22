@@ -164,7 +164,7 @@ MODULES: tuple[Module, ...] = (
         domain=LIFE,
         scope="Life Swiss statutory (CO/FINMA) to IFRS 17 equity and profit bridge, GMM and VFA",
         standard="IFRS 17.33-47, 88, B119; CO, AVO-FINMA",
-        doi=None,  # set after the first Zenodo release
+        doi="10.5281/zenodo.25533879",
         pipeline=(
             Step("synthetic statutory extracts", "lumen_life_bridge.data_generator", ("--seed", "17", "--out", "{data}")),
             Step("dual-basis close FY2026", "lumen_life_bridge.pipeline", ("--data", "{data}", "--year", "2026", "--out", "{out}")),

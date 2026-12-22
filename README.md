@@ -14,7 +14,7 @@ Python standard library.
 | `life-expenses` | [Lumen-17](https://github.com/fxcarttanneur/lumen-17-ifrs17-expenses) | Life | GL expense attribution and two-stage step-down | IFRS 17.B65-B66 | [10.5281/zenodo.25092978](https://doi.org/10.5281/zenodo.25092978) |
 | `life-csm` | [Lumen-CSM](https://github.com/fxcarttanneur/lumen-csm-ifrs17-reconciler) | Life | CSM roll-forward (GMM and VFA) and FIS Prophet to SAP FPSL tie-out | IFRS 17.38-46, B96-B119 | [10.5281/zenodo.25410862](https://doi.org/10.5281/zenodo.25410862) |
 | `life-aom` | [Lumen-AoM](https://github.com/fxcarttanneur/lumen-aom) | Life | Analysis of movement of the LRC (BEL, RA, CSM, loss component) and CFO variance commentary, GMM and VFA | IFRS 17.40-52, 101-104, B96-B119 | [10.5281/zenodo.25489079](https://doi.org/10.5281/zenodo.25489079) |
-| `life-bridge` | [Lumen-Life-Bridge](https://github.com/fxcarttanneur/lumen-life-bridge) | Life | Swiss statutory (CO/FINMA) to IFRS 17 equity and profit bridge, GMM and VFA | IFRS 17.33-47, 88, B119; CO, AVO-FINMA | pending |
+| `life-bridge` | [Lumen-Life-Bridge](https://github.com/fxcarttanneur/lumen-life-bridge) | Life | Swiss statutory (CO/FINMA) to IFRS 17 equity and profit bridge, GMM and VFA | IFRS 17.33-47, 88, B119; CO, AVO-FINMA | [10.5281/zenodo.25533879](https://doi.org/10.5281/zenodo.25533879) |
 | `pc-gross` | [Lumen-PC-Bridge](https://github.com/fxcarttanneur/Lumen-PC-Bridge) | P&C | Gross Swiss Local GAAP (CO/FINMA) to IFRS 17 PAA combined ratio walk | IFRS 17.53-59, LIC | [10.5281/zenodo.25380818](https://doi.org/10.5281/zenodo.25380818) |
 | `pc-net` | [Lumen-RI](https://github.com/fxcarttanneur/Lumen-RI) | P&C | Reinsurance held and gross-to-net close bridge | IFRS 17.60-70A | [10.5281/zenodo.25393819](https://doi.org/10.5281/zenodo.25393819) |
 
@@ -94,7 +94,7 @@ MODULE          REPOSITORY        VERSION         DOMAIN DOI
 life-expenses   Lumen-17          not installed   Life   10.5281/zenodo.25092978
 life-csm        Lumen-CSM         not installed   Life   10.5281/zenodo.25410862
 life-aom        Lumen-AoM         not installed   Life   10.5281/zenodo.25489079
-life-bridge     Lumen-Life-Bridge not installed   Life   pending
+life-bridge     Lumen-Life-Bridge not installed   Life   10.5281/zenodo.25533879
 pc-gross        Lumen-PC-Bridge   0.1.0           P&C    10.5281/zenodo.25380818
 pc-net          Lumen-RI          0.1.0           P&C    10.5281/zenodo.25393819
 
