@@ -1,6 +1,6 @@
 # lumen-suite
 
-One command line, one close run and one release archive for the Lumen actuarial close modules. The suite and its modules were called Prism until December 2026. The command is now `lumen` instead of `prism`.
+One command line, one close run and one release archive for the Lumen actuarial close modules.
 
 `lumen-suite` is an umbrella package. It holds no actuarial formulas, datasets or valuation engines
 of its own: it finds the modules you have installed, calls their public entry points in sequence,
