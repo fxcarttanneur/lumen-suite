@@ -2,7 +2,7 @@
 
 One command line, one close run and one release archive for the Lumen actuarial close modules.
 
-> **Part of the Lumen series.** The series is made of eight separate IFRS 17 case studies on synthetic data. All of them are listed on the [Lumen home page](https://fx-cart-tanneur.gitbook.io/fx-cart-tanneur-docs).
+> **Part of the Lumen series.** The series is made of nine separate IFRS 17 case studies on synthetic data. All of them are listed on the [Lumen home page](https://fx-cart-tanneur.gitbook.io/fx-cart-tanneur-docs).
 
 `lumen-suite` is an umbrella package. It holds no actuarial formulas, datasets or valuation engines
 of its own: it finds the modules you have installed, calls their public entry points in sequence,
@@ -18,7 +18,7 @@ Python standard library.
 **Community (free, MIT).** This repository and Lumen-17. Together they run a full IFRS 17 expense
 close from the command line on synthetic data.
 
-**Commercial.** Lumen Suite Pro is a separate private package that adds seven commercial modules to the
+**Commercial.** Lumen Suite Pro is a separate private package that adds eight commercial modules to the
 same `lumen` command, for one close across life and P&C. It is not part of this repository. The
 [documentation](https://fx-cart-tanneur.gitbook.io/fx-cart-tanneur-docs) describes each module.
 
