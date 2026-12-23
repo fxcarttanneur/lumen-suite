@@ -143,11 +143,13 @@ lumen bundle-docs --sources sources --out dist --version 0.4.0
 
 `.github/workflows/ci.yml` has two jobs:
 
-- **CLI only** installs the suite with `--no-deps` on Linux, Windows and macOS for Python 3.11 to
+- **CLI only** installs the suite with `--no-deps` on Linux and Windows for Python 3.11 to
   3.13, then runs `lumen --help`, `lumen status`, `lumen verify` and `pytest`. This proves the
   no-modules path works everywhere.
 - **Community edition** clones Lumen-17, runs `lumen run life-expenses --verify` and uploads the close
   summary and audit packs as an artifact.
+
+`.github/workflows/macos.yml` runs the **CLI only** checks on macOS every Monday, or by hand.
 
 ## Release bundle
 
