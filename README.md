@@ -7,6 +7,10 @@ of its own: it finds the modules you have installed, calls their public entry po
 and writes a single close summary for the group. The suite itself uses only the
 Python standard library.
 
+![Terminal recording of lumen run life-expenses: twelve monthly closes on synthetic data, then the files of one Audit Pack](docs/assets/lumen-run.gif)
+
+*`lumen run life-expenses` on the synthetic insurer, in real time. Long lines are cut with "…". `needs_review` is expected: the data contains vague postings and out-of-date studies that a person has to clear.*
+
 ## Editions
 
 **Community (free, MIT).** This repository and Lumen-17. Together they run a full IFRS 17 expense
