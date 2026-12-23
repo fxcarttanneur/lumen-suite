@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "lumen-suite"
-version = "0.3.0"
+version = "0.4.0"
 description = "Umbrella orchestrator, unified `lumen` CLI and release bundler for the Lumen actuarial close modules (IFRS 17 / Swiss Local GAAP)"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -23,8 +23,8 @@ classifiers = [
 ]
 
 # The suite itself is standard library only. The free module is pulled straight from GitHub, so no
-# actuarial code is ever copied into this repository. The five commercial modules must never be
-# listed here: their repositories are private, and pip would fail for everyone without access.
+# actuarial code is ever copied into this repository. Private packages must never be
+# listed here: their repositories are closed, and pip would fail for everyone without access.
 dependencies = [
     "lumen17 @ git+https://github.com/fxcarttanneur/lumen-17-ifrs17-expenses.git",
 ]

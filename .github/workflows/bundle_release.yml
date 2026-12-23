@@ -1,8 +1,8 @@
 name: Bundle release
 
 # Builds lumen-suite-vX.Y.Z-community.zip: the source, docs, JupyterLite build and notebooks of the
-# free module, Lumen-17, plus its compiled documentation, attached to a public GitHub Release. The
-# five commercial modules must never be cloned here: releases and artifacts of this repository are
+# free module, Lumen-17, plus its compiled documentation, attached to a public GitHub Release.
+# Commercial modules must never be cloned here: releases and artifacts of this repository are
 # public, so bundling them would publish their source code. With the Zenodo GitHub integration
 # switched on for this repository, each release is archived there with the metadata in .zenodo.json.
 

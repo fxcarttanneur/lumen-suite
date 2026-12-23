@@ -1,9 +1,9 @@
 """The unified ``lumen`` command.
 
     lumen status [--json]
-    lumen run {life-expenses,life-csm,life-aom,life-bridge,pc-gross,pc-net,all} [--verify] [--workdir DIR] [--summary FILE]
+    lumen run {life-expenses,all} [--verify] [--workdir DIR] [--summary FILE]
     lumen verify
-    lumen bundle-docs --sources DIR [--rendered DIR] [--out DIR] [--version X.Y.Z] [--include-commercial]
+    lumen bundle-docs --sources DIR [--rendered DIR] [--out DIR] [--version X.Y.Z]
 
 Exit codes: 0 success, 1 a pipeline or check failed, 2 usage error or module not installed.
 """
@@ -95,7 +95,7 @@ def cmd_verify(args: argparse.Namespace) -> int:
     """Check the registry and that every installed module is importable with its entry points."""
     import importlib.util
 
-    problems = registry.integrity_errors()
+    problems = [*registry.integrity_errors(), *registry.EXTENSION_ERRORS]
     for p in problems:
         print(f"FAIL registry: {p}")
     if not problems:
@@ -131,7 +131,7 @@ def cmd_bundle_docs(args: argparse.Namespace) -> int:
             print(f"  git clone {m.repo_url}.git {sources / m.name}", file=sys.stderr)
         return EXIT_USAGE
     zpath, manifest = orchestrator.bundle(sources, args.out, args.version, args.rendered,
-                                         include_commercial=args.include_commercial)
+                                         modules=registry.MODULES, include_commercial=args.include_commercial)
     bundled = sum(e["status"] == "bundled" for e in manifest["modules"])
     print(f"\nBundle written to {zpath} ({bundled} of {len(manifest['modules'])} modules)")
     return EXIT_OK
@@ -140,7 +140,7 @@ def cmd_bundle_docs(args: argparse.Namespace) -> int:
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
         prog="lumen",
-        description="Unified CLI for the six Lumen close modules: Lumen-17 (free) and five commercial modules.",
+        description="Unified CLI for the Lumen close modules.",
     )
     p.add_argument("--version", action="version", version=f"lumen-suite {__version__}")
     sub = p.add_subparsers(dest="command", metavar="COMMAND")
@@ -168,9 +168,10 @@ def build_parser() -> argparse.ArgumentParser:
     b.add_argument("--rendered", default=None, help="folder of compiled white papers, as <repo name>/<file>")
     b.add_argument("--out", default="dist", help="output folder (default: dist)")
     b.add_argument("--version", default=None, help="release version for the zip name (default: suite version)")
-    b.add_argument("--include-commercial", action="store_true",
-                   help="also package the commercial modules; never publish the resulting zip")
-    b.set_defaults(func=cmd_bundle_docs)
+    b.set_defaults(func=cmd_bundle_docs, include_commercial=False)
+    if any(m.is_commercial for m in registry.MODULES):  # only with an extension that adds some
+        b.add_argument("--include-commercial", action="store_true",
+                       help="also package the commercial modules; never publish the resulting zip")
     return p
 
 
@@ -178,6 +179,8 @@ def main(argv: list[str] | None = None) -> int:
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     args = build_parser().parse_args(argv)
+    for error in registry.EXTENSION_ERRORS:
+        print(f"warning: {error}", file=sys.stderr)
     try:
         return args.func(args)
     except KeyboardInterrupt:

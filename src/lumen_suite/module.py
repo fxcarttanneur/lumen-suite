@@ -1,0 +1,123 @@
+"""The description of one Lumen module: where it lives, what it covers, how to run it.
+
+An extension package imports ``Module`` and ``Step`` from here to register modules of its own.
+"""
+
+from __future__ import annotations
+
+import importlib.util
+import json
+import re
+from dataclasses import dataclass, field
+from importlib.metadata import PackageNotFoundError, distribution
+from pathlib import Path
+from urllib.parse import unquote, urlparse
+
+GITHUB_OWNER = "fxcarttanneur"
+GITHUB_BASE = f"https://github.com/{GITHUB_OWNER}"
+
+LIFE = "Life"
+PC = "P&C"
+DOMAINS = (LIFE, PC)
+
+OPEN = "open"              # free, public repository
+COMMERCIAL = "commercial"  # private repository, not part of the free edition
+TIERS = (OPEN, COMMERCIAL)
+
+
+@dataclass(frozen=True)
+class Step:
+    """One call to an upstream entry point: ``python -m <module> <args...>``."""
+
+    label: str
+    module: str
+    args: tuple[str, ...] = ()
+
+    def argv(self, data: Path, out: Path) -> list[str]:
+        return ["-m", self.module, *(a.format(data=data, out=out) for a in self.args)]
+
+
+@dataclass(frozen=True)
+class Module:
+    key: str                      # CLI name, e.g. "pc-net"
+    name: str                     # product name, e.g. "Lumen-RI"
+    distribution: str             # pip distribution name
+    import_name: str              # top-level Python package
+    domain: str                   # LIFE or PC, never both
+    scope: str                    # one-line description of what the module closes
+    standard: str                 # accounting references
+    doi: str | None = None        # Zenodo concept DOI, None until archived
+    pipeline: tuple[Step, ...] = field(default_factory=tuple)
+    repo: str | None = None       # GitHub repository slug when it differs from the product name
+    tier: str = OPEN              # OPEN or COMMERCIAL
+
+    @property
+    def repo_slug(self) -> str:
+        return self.repo or self.name
+
+    @property
+    def repo_url(self) -> str:
+        return f"{GITHUB_BASE}/{self.repo_slug}"
+
+    @property
+    def git_url(self) -> str:
+        return f"git+{self.repo_url}.git"
+
+    @property
+    def doi_url(self) -> str | None:
+        return f"https://doi.org/{self.doi}" if self.doi else None
+
+    @property
+    def is_commercial(self) -> bool:
+        return self.tier == COMMERCIAL
+
+    @property
+    def install_hint(self) -> str:
+        """How to get the module: a pip command when it is free, a plain notice when it is commercial.
+
+        The notice carries no link: this repository and the commercial product are kept separate.
+        """
+        if not self.is_commercial:
+            return f'pip install "{self.distribution} @ {self.git_url}"'
+        return "Commercial module, not part of the free edition"
+
+    def installed_version(self) -> str | None:
+        """Version of the installed distribution, or None when it is missing or unimportable."""
+        try:
+            dist = distribution(self.distribution)
+        except PackageNotFoundError:
+            return None
+        try:
+            if importlib.util.find_spec(self.import_name) is None:
+                return None
+        except (ImportError, ValueError):
+            return None
+        return dist.version
+
+    def is_installed(self) -> bool:
+        return self.installed_version() is not None
+
+    def source_checkout(self) -> Path | None:
+        """Repository root when the module is installed from a local checkout (``pip install -e``).
+
+        Read from the PEP 610 ``direct_url.json`` record. Its ``tests/`` folder holds the module's
+        pytest control gates, which ``lumen run --verify`` executes.
+        """
+        try:
+            text = distribution(self.distribution).read_text("direct_url.json")
+        except PackageNotFoundError:
+            return None
+        if not text:
+            return None
+        try:
+            url = json.loads(text).get("url", "")
+        except json.JSONDecodeError:
+            return None
+        parsed = urlparse(url)
+        if parsed.scheme != "file":
+            return None
+        path = unquote(parsed.path)
+        if re.match(r"^/[A-Za-z]:", path):  # file:///C:/... on Windows
+            path = path[1:]
+        root = Path(path)
+        return root if root.is_dir() else None
