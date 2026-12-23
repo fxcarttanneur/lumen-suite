@@ -11,14 +11,15 @@ permissions:
 
 jobs:
   # The CLI alone, with no Lumen module installed: this is the --no-deps path the suite promises
-  # to handle gracefully, so it runs on every OS and supported Python.
+  # to handle gracefully, so it runs on every supported Python. macOS has its own weekly workflow,
+  # macos.yml, because GitHub often cancels macOS jobs for lack of a free machine.
   cli:
     name: CLI only (${{ matrix.os }}, py${{ matrix.python }})
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        os: [ubuntu-latest, windows-latest]
         python: ["3.11", "3.12", "3.13"]
     steps:
       - uses: actions/checkout@v4

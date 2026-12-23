@@ -11,7 +11,8 @@
 ```text
 lumen-suite/
 ├── .github/workflows/
-│   ├── ci.yml                     # CLI on every OS, and the free edition end to end
+│   ├── ci.yml                     # CLI on Linux and Windows, and the free edition end to end
+│   ├── macos.yml                  # CLI on macOS, weekly
 │   └── bundle_release.yml         # Clones Lumen-17 only, renders its docs, and builds the public community .zip
 ├── src/lumen_suite/
 │   ├── __init__.py
