@@ -168,12 +168,19 @@ def test_integrity_catches_cross_domain_and_bad_doi():
     life = make_module("a", "fakelumen.ok", domain=LIFE)
     pc = make_module("b", "fakelumen.ok", domain=PC)
     errors = registry.integrity_errors((life, pc))
-    assert any("both domains" in e for e in errors)
+    assert any("more than one domain" in e for e in errors)
     assert any("duplicate import_name" in e for e in errors)
     bad = Module("c", "C", "c", "c", PC, "", "", doi="not-a-doi", pipeline=(Step("x", "other.mod"),))
     errors = registry.integrity_errors((bad,))
     assert any("malformed" in e for e in errors)
     assert any("outside its own package" in e for e in errors)
+
+
+def test_group_domain_is_allowed_but_shares_no_package():
+    group = make_module("g", "fakelumen.ok", domain=registry.GROUP)
+    assert registry.integrity_errors((group,)) == []
+    errors = registry.integrity_errors((group, make_module("a", "fakelumen.ok", domain=LIFE)))
+    assert any("more than one domain" in e for e in errors)
 
 
 def test_get_unknown_module_raises():

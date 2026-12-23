@@ -5,7 +5,7 @@
 - **Commercial part:** the private repository `lumen-suite-pro` registers the six commercial modules (`Lumen-CSM`, `Lumen-AoM`, `Lumen-Life-Bridge`, `Lumen-PC-Bridge`, `Lumen-RI`, `Lumen-PAA`) through the `lumen_suite.modules` entry point group. It also holds the CI across all modules and the close KPIs.
 - **This repository, its CI logs, artifacts and releases are public:** never add a commercial module to `dependencies` or to `registry.py`, clone one in CI, link to a sales page, or bundle one into a release.
 - **Zero Code Duplication:** do **not** copy actuarial formulas, datasets or valuation engines into `lumen-suite`. Install Lumen-17 through the Git dependency in `pyproject.toml` and call its public entry points.
-- **Strict Domain Separation:** a package belongs to one domain, Life or P&C. `registry.integrity_errors` checks this for extensions too.
+- **Strict Domain Separation:** a package belongs to one domain: Life, P&C or Group. A Group module reads the results of the others and shares no package with them. `registry.integrity_errors` checks this for extensions too.
 
 ## 2. Repository Structure
 ```text

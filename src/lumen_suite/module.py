@@ -18,7 +18,8 @@ GITHUB_BASE = f"https://github.com/{GITHUB_OWNER}"
 
 LIFE = "Life"
 PC = "P&C"
-DOMAINS = (LIFE, PC)
+GROUP = "Group"            # reads the results of both, holds no measurement of its own
+DOMAINS = (LIFE, PC, GROUP)
 
 OPEN = "open"              # free, public repository
 COMMERCIAL = "commercial"  # private repository, not part of the free edition
@@ -43,7 +44,7 @@ class Module:
     name: str                     # product name, e.g. "Lumen-RI"
     distribution: str             # pip distribution name
     import_name: str              # top-level Python package
-    domain: str                   # LIFE or PC, never both
+    domain: str                   # LIFE, PC or GROUP, only one
     scope: str                    # one-line description of what the module closes
     standard: str                 # accounting references
     doi: str | None = None        # Zenodo concept DOI, None until archived

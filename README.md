@@ -96,7 +96,7 @@ are the gate. The run writes `suite_close_summary.json`:
 ```json
 {
   "suite": "lumen-suite",
-  "suite_version": "0.4.0",
+  "suite_version": "0.5.0",
   "generated_at": "2026-12-18T18:30:00+00:00",
   "verify": true,
   "overall_status": "passed",
@@ -128,7 +128,7 @@ under `white-papers/<module>/`. Git metadata, caches and build folders are left 
 ```bash
 mkdir sources
 git clone https://github.com/fxcarttanneur/lumen-17-ifrs17-expenses.git sources/Lumen-17
-lumen bundle-docs --sources sources --out dist --version 0.4.0
+lumen bundle-docs --sources sources --out dist --version 0.5.0
 ```
 
 ## Exit codes

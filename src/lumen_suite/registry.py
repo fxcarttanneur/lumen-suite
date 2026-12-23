@@ -13,7 +13,7 @@ import re
 from importlib.metadata import entry_points
 
 from lumen_suite.module import (  # noqa: F401  (re-exported)
-    COMMERCIAL, DOMAINS, GITHUB_BASE, GITHUB_OWNER, LIFE, OPEN, PC, TIERS, Module, Step,
+    COMMERCIAL, DOMAINS, GITHUB_BASE, GITHUB_OWNER, GROUP, LIFE, OPEN, PC, TIERS, Module, Step,
 )
 
 EXTENSION_GROUP = "lumen_suite.modules"
@@ -88,8 +88,9 @@ def integrity_errors(modules: tuple[Module, ...] = MODULES) -> list[str]:
         if m.doi is not None and not re.fullmatch(r"10\.\d{4,9}/\S+", m.doi):
             errors.append(f"{m.key}: DOI {m.doi!r} is malformed")
     # Domain separation: Life GMM and P&C PAA/LIC modules never share a package.
-    life = {m.import_name for m in modules if m.domain == LIFE}
-    pc = {m.import_name for m in modules if m.domain == PC}
-    if life & pc:
-        errors.append(f"package(s) registered in both domains: {', '.join(sorted(life & pc))}")
+    # A group module sits above both, so it may not share a package with either.
+    packages = {d: {m.import_name for m in modules if m.domain == d} for d in DOMAINS}
+    shared = (packages[LIFE] & packages[PC]) | (packages[GROUP] & (packages[LIFE] | packages[PC]))
+    if shared:
+        errors.append(f"package(s) registered in more than one domain: {', '.join(sorted(shared))}")
     return errors

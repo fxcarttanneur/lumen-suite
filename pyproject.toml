@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "lumen-suite"
-version = "0.4.0"
+version = "0.5.0"
 description = "Umbrella orchestrator, unified `lumen` CLI and release bundler for the Lumen actuarial close modules (IFRS 17 / Swiss Local GAAP)"
 readme = "README.md"
 requires-python = ">=3.11"
