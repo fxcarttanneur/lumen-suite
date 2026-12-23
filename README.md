@@ -4,10 +4,9 @@ One command line, one close run and one release archive for the Lumen actuarial 
 
 > **Part of the Lumen series.** The series is made of nine separate IFRS 17 case studies on synthetic data. All of them are listed on the [Lumen home page](https://fx-cart-tanneur.gitbook.io/fx-cart-tanneur-docs).
 
-`lumen-suite` is an umbrella package. It holds no actuarial formulas, datasets or valuation engines
-of its own: it finds the modules you have installed, calls their public entry points in sequence,
-and writes a single close summary for the group. The suite itself uses only the
-Python standard library.
+`lumen-suite` holds no actuarial formulas, datasets or valuation engines of its own. It finds the modules you have
+installed, calls their public entry points in sequence, and writes a single close summary for the group. The suite
+itself uses only the Python standard library.
 
 ![Terminal recording of lumen run life-expenses: twelve monthly closes on synthetic data, then the files of one Audit Pack](docs/assets/lumen-run.gif)
 
@@ -145,11 +144,11 @@ lumen bundle-docs --sources sources --out dist --version 0.5.0
 
 `.github/workflows/ci.yml` has two jobs:
 
-- **CLI only** installs the suite with `--no-deps` on Linux and Windows for Python 3.11 to
-  3.13, then runs `lumen --help`, `lumen status`, `lumen verify` and `pytest`. This proves the
-  no-modules path works everywhere.
-- **Community edition** clones Lumen-17, runs `lumen run life-expenses --verify` and uploads the close
-  summary and audit packs as an artifact.
+- **CLI only** installs the suite with `--no-deps` on Linux and Windows for Python 3.11 to 3.13, then runs
+  `lumen --help`, `lumen status`, `lumen verify` and `pytest`. This checks that the suite works when no module is
+  installed.
+- **Community edition** clones Lumen-17, runs `lumen run life-expenses --verify` and uploads the close summary and
+  audit packs as an artifact.
 
 `.github/workflows/macos.yml` runs the **CLI only** checks on macOS every Monday, or by hand.
 
