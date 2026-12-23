@@ -1,7 +1,7 @@
 """The unified ``lumen`` command.
 
     lumen status [--json]
-    lumen run {life-expenses,life-csm,life-aom,life-bridge,pc-gross,pc-net,all} [--verify] [--workdir DIR] [--summary FILE]
+    lumen run {life-expenses,life-csm,life-aom,life-bridge,pc-gross,pc-net,pc-paa,all} [--verify] [--workdir DIR] [--summary FILE]
     lumen verify
     lumen bundle-docs --sources DIR [--rendered DIR] [--out DIR] [--version X.Y.Z] [--include-commercial]
 
@@ -140,7 +140,7 @@ def cmd_bundle_docs(args: argparse.Namespace) -> int:
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
         prog="lumen",
-        description="Unified CLI for the six Lumen close modules: Lumen-17 (free) and five commercial modules.",
+        description="Unified CLI for the seven Lumen close modules: Lumen-17 (free) and six commercial modules.",
     )
     p.add_argument("--version", action="version", version=f"lumen-suite {__version__}")
     sub = p.add_subparsers(dest="command", metavar="COMMAND")

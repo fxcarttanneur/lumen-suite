@@ -69,7 +69,7 @@ jobs:
             runs/*/outputs/
           if-no-files-found: warn
 
-  # All six modules. The five commercial repositories are private and this one is public, so its
+  # All seven modules. The six commercial repositories are private and this one is public, so its
   # logs and artifacts are readable by anyone: everything the commercial modules print goes to a
   # file that is never shown or uploaded, and only each module's name, version and result is logged.
   # Pull requests from forks have no secret, so there the commercial modules are skipped.
@@ -87,7 +87,7 @@ jobs:
           python-version: "3.12"
       - name: Clone and install available modules
         env:
-          # Fine-grained token with read-only Contents access to the five commercial repositories.
+          # Fine-grained token with read-only Contents access to the six commercial repositories.
           GH_TOKEN: ${{ secrets.LUMEN_REPOS_TOKEN }}
         run: |
           python -m pip install --upgrade pip
@@ -95,7 +95,7 @@ jobs:
           git clone --depth 1 https://github.com/fxcarttanneur/lumen-17-ifrs17-expenses.git modules/Lumen-17
           pip install -e "modules/Lumen-17[dev]"
           # <folder name>:<GitHub repository> for each commercial module
-          for pair in Lumen-CSM:lumen-csm-ifrs17-reconciler Lumen-AoM:lumen-aom Lumen-Life-Bridge:lumen-life-bridge Lumen-PC-Bridge:lumen-pc-bridge Lumen-RI:lumen-ri; do
+          for pair in Lumen-CSM:lumen-csm-ifrs17-reconciler Lumen-AoM:lumen-aom Lumen-Life-Bridge:lumen-life-bridge Lumen-PC-Bridge:lumen-pc-bridge Lumen-RI:lumen-ri Lumen-PAA:lumen-paa; do
             name="${pair%%:*}"; repo="${pair#*:}"
             if [ -n "$GH_TOKEN" ]; then url="https://x-access-token:${GH_TOKEN}@github.com/fxcarttanneur/${repo}.git"
             else url="https://github.com/fxcarttanneur/${repo}.git"; fi

@@ -1,7 +1,7 @@
 """Tests for the lumen CLI, the registry and the orchestrator.
 
 They never run the real upstream pipelines: a tiny throwaway package stands in for a Lumen module,
-so the suite passes the same way whether 0, some or all six modules are installed.
+so the suite passes the same way whether 0, some or all seven modules are installed.
 """
 
 from __future__ import annotations
@@ -90,12 +90,13 @@ def test_version_flag(capsys):
 
 # --- registry ---------------------------------------------------------------------------------------
 
-def test_registry_has_the_six_required_modules():
-    assert registry.RUN_ORDER == ("life-expenses", "life-csm", "life-aom", "life-bridge", "pc-gross", "pc-net")
+def test_registry_has_the_seven_required_modules():
+    assert registry.RUN_ORDER == ("life-expenses", "life-csm", "life-aom", "life-bridge", "pc-gross", "pc-net",
+                                  "pc-paa")
     names = {m.key: m.name for m in registry.MODULES}
     assert names == {"life-expenses": "Lumen-17", "life-csm": "Lumen-CSM", "life-aom": "Lumen-AoM",
                      "life-bridge": "Lumen-Life-Bridge",
-                     "pc-gross": "Lumen-PC-Bridge", "pc-net": "Lumen-RI"}
+                     "pc-gross": "Lumen-PC-Bridge", "pc-net": "Lumen-RI", "pc-paa": "Lumen-PAA"}
 
 
 def test_registry_integrity_is_clean():
@@ -105,7 +106,7 @@ def test_registry_integrity_is_clean():
 def test_domain_separation():
     domains = {m.key: m.domain for m in registry.MODULES}
     assert domains["life-expenses"] == domains["life-csm"] == domains["life-aom"] == domains["life-bridge"] == LIFE
-    assert domains["pc-gross"] == domains["pc-net"] == PC
+    assert domains["pc-gross"] == domains["pc-net"] == domains["pc-paa"] == PC
 
 
 def test_urls_and_dois():
@@ -171,8 +172,8 @@ def test_status_lists_all_modules(capsys):
 def test_status_without_any_module_gives_install_instructions(capsys, none_installed):
     code, out, _ = run_cli(capsys, "status")
     assert code == 0
-    assert "0 of 6 modules installed" in out
-    assert out.count("not installed") == 6
+    assert "0 of 7 modules installed" in out
+    assert out.count("not installed") == 7
     for m in registry.MODULES:
         assert m.install_hint in out
     assert out.index("Free / Open Core:") < out.index("pip install") < out.index("Commercial:")
@@ -184,7 +185,7 @@ def test_status_json(capsys, none_installed):
     assert code == 0
     data = json.loads(out)
     assert [r["key"] for r in data["modules"]] == list(registry.RUN_ORDER)
-    assert [r["tier"] for r in data["modules"]] == ["open"] + ["commercial"] * 5
+    assert [r["tier"] for r in data["modules"]] == ["open"] + ["commercial"] * 6
     assert all(r["installed"] is False and r["version"] is None for r in data["modules"])
 
 
@@ -211,7 +212,7 @@ def test_run_all_with_nothing_installed_writes_skipped_summary(capsys, none_inst
     assert "nothing to run" in out
     summary = json.loads((tmp_path / orchestrator.SUMMARY_FILENAME).read_text(encoding="utf-8"))
     assert summary["overall_status"] == "skipped"
-    assert summary["counts"] == {"passed": 0, "failed": 0, "skipped": 6}
+    assert summary["counts"] == {"passed": 0, "failed": 0, "skipped": 7}
     assert all(registry.get(m["key"]).install_hint in m["message"] for m in summary["modules"])
 
 
@@ -275,7 +276,7 @@ def test_verify_command_with_nothing_installed(capsys, none_installed):
     code, out, _ = run_cli(capsys, "verify")
     assert code == 0
     assert "ok   registry" in out
-    assert out.count("skip ") == 6
+    assert out.count("skip ") == 7
     code, _, _ = run_cli(capsys, "verify", "--strict")
     assert code == cli.EXIT_FAILED
 
@@ -324,8 +325,8 @@ def test_bundle_docs_builds_complete_zip(capsys, tmp_path):
     status = {m["name"]: m["status"] for m in manifest["modules"]}
     assert status == {"Lumen-17": "missing", "Lumen-CSM": "missing", "Lumen-AoM": "missing",
                       "Lumen-Life-Bridge": "missing", "Lumen-PC-Bridge": "missing",
-                      "Lumen-RI": "bundled"}
-    assert "1 of 6 modules" in out
+                      "Lumen-RI": "bundled", "Lumen-PAA": "missing"}
+    assert "1 of 7 modules" in out
 
 
 def test_bundle_docs_leaves_commercial_modules_out_by_default(capsys, tmp_path):
@@ -342,7 +343,7 @@ def test_bundle_docs_leaves_commercial_modules_out_by_default(capsys, tmp_path):
     assert "lumen-suite-v1.2.3/Lumen-17/lumen17/pipeline.py" in zf.namelist()
     assert not any("Lumen-RI" in n for n in zf.namelist())
     manifest = json.loads(zf.read("lumen-suite-v1.2.3/MANIFEST.json"))
-    assert [m["status"] for m in manifest["modules"]] == ["bundled"] + ["commercial"] * 5
+    assert [m["status"] for m in manifest["modules"]] == ["bundled"] + ["commercial"] * 6
 
 
 def test_bundle_docs_missing_sources_is_actionable(capsys, tmp_path):

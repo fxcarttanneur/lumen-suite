@@ -1,6 +1,6 @@
 # lumen-suite
 
-One command line, one close run and one release archive for the six Lumen actuarial close modules. The suite and its modules were called Prism until December 2026. The command is now `lumen` instead of `prism`.
+One command line, one close run and one release archive for the seven Lumen actuarial close modules. The suite and its modules were called Prism until December 2026. The command is now `lumen` instead of `prism`.
 
 `lumen-suite` is an umbrella package. It holds no actuarial formulas, datasets or valuation engines
 of its own: it finds the modules you have installed, calls their public entry points in sequence,
@@ -12,9 +12,9 @@ Python standard library.
 **Community (free, MIT).** This repository and Lumen-17. Together they run a full IFRS 17 expense
 close from the command line on synthetic data.
 
-**Commercial.** Lumen-CSM, Lumen-AoM, Lumen-Life-Bridge, Lumen-PC-Bridge and Lumen-RI are
+**Commercial.** Lumen-CSM, Lumen-AoM, Lumen-Life-Bridge, Lumen-PC-Bridge, Lumen-RI and Lumen-PAA are
 commercial and not part of this edition. The suite runs them when they are installed. The
-versions released before the change, in December 2026, stay under the MIT licence.
+versions of the first five released before the change, in December 2026, stay under the MIT licence.
 
 | CLI key | Module | Edition | Domain | Scope | Standard |
 |---|---|---|---|---|---|
@@ -24,14 +24,15 @@ versions released before the change, in December 2026, stay under the MIT licenc
 | `life-bridge` | [Lumen-Life-Bridge](https://fx-cart-tanneur.gitbook.io/fx-cart-tanneur-docs/lumen-life-bridge) | Commercial | Life | Swiss statutory (CO/FINMA) to IFRS 17 equity and profit bridge, GMM and VFA | IFRS 17.33-47, 88, B119; CO, AVO-FINMA |
 | `pc-gross` | [Lumen-PC-Bridge](https://fx-cart-tanneur.gitbook.io/fx-cart-tanneur-docs/lumen-pc-bridge) | Commercial | P&C | Gross Swiss Local GAAP (CO/FINMA) to IFRS 17 PAA combined ratio walk | IFRS 17.53-59, LIC |
 | `pc-net` | [Lumen-RI](https://fx-cart-tanneur.gitbook.io/fx-cart-tanneur-docs/lumen-ri) | Commercial | P&C | Reinsurance held and gross-to-net close bridge | IFRS 17.60-70A |
+| `pc-paa` | [Lumen-PAA](https://fx-cart-tanneur.gitbook.io/fx-cart-tanneur-docs/lumen-paa) | Commercial | P&C | PAA close: eligibility test, onerous groups, LRC and LIC, combined ratio walk | IFRS 17.53-59, 88(b) |
 
-Life logic (Lumen-CSM, Lumen-AoM, Lumen-Life-Bridge) and P&C PAA/LIC logic (Lumen-PC-Bridge, Lumen-RI) stay in separate
+Life logic (Lumen-CSM, Lumen-AoM, Lumen-Life-Bridge) and P&C PAA/LIC logic (Lumen-PC-Bridge, Lumen-RI, Lumen-PAA) stay in separate
 packages. The registry enforces this: a package can belong to one domain only, and a module's
 pipeline may only call into its own package.
 
 ## What it changes in the close
 
-For a composite insurer running all six modules, the modules' own documentation gives these figures ([details and sources](docs/close-kpis.md)):
+For a composite insurer, the documentation of the first six modules gives these figures ([details and sources](docs/close-kpis.md)). Lumen-PAA has no such figures yet:
 
 | KPI | Today | With Lumen | Kind |
 | :-- | :-- | :-- | :-- |
@@ -39,7 +40,7 @@ For a composite insurer running all six modules, the modules' own documentation 
 | Analyst hours per quarterly CSM close | 54 h | 7 h, **-87%** (188 h a year per entity) | estimate |
 | Life AoM waterfall assembly | 4.5 working days | under 2 hours | estimate |
 | P&C Combined Ratio walk and ceded close | 3 to 5 days, then 2 to 3 more | inside one close run, towards a **3-day P&C close** | target |
-| Machine time, all six modules | | **seconds** per close on the synthetic books | measured |
+| Machine time, the same six modules | | **seconds** per close on the synthetic books | measured |
 
 Estimates and targets describe a typical manual close; no real close was observed to produce them. Machine times are measured.
 
@@ -79,7 +80,7 @@ folder through the package's install record.
 
 ```text
 lumen status [--json]
-lumen run {life-expenses,life-csm,life-aom,life-bridge,pc-gross,pc-net,all} [--verify] [--workdir DIR] [--summary FILE] [--strict]
+lumen run {life-expenses,life-csm,life-aom,life-bridge,pc-gross,pc-net,pc-paa,all} [--verify] [--workdir DIR] [--summary FILE] [--strict]
 lumen verify [--strict]
 lumen bundle-docs --sources DIR [--rendered DIR] [--out DIR] [--version X.Y.Z] [--include-commercial]
 lumen --version
@@ -89,7 +90,7 @@ lumen --version
 
 ### `lumen status`
 
-Lists the six modules with installed version, domain, edition, scope and accounting references.
+Lists the seven modules with installed version, domain, edition, scope and accounting references.
 A missing free module is listed with the `pip install` line that adds it, a missing commercial one
 with a short notice. It never fails because a module is
 absent. `--json` prints the same as machine-readable JSON.
@@ -97,7 +98,7 @@ absent. `--json` prints the same as machine-readable JSON.
 After the module table, the output says how to get what is missing:
 
 ```text
-0 of 6 modules installed.
+0 of 7 modules installed.
 
 Free / Open Core:
   life-expenses  pip install "lumen17 @ git+https://github.com/fxcarttanneur/lumen-17-ifrs17-expenses.git"
@@ -108,6 +109,7 @@ Commercial:
   life-bridge    Commercial module, not part of the free edition
   pc-gross       Commercial module, not part of the free edition
   pc-net         Commercial module, not part of the free edition
+  pc-paa         Commercial module, not part of the free edition
 ```
 
 ### `lumen run <module>`
@@ -123,6 +125,7 @@ package's own entry point, so modules never share state:
 | `life-bridge` | `lumen_life_bridge.data_generator --seed 17 --out <data>`, then `lumen_life_bridge.pipeline --data <data> --year 2026 --out <outputs>` (four quarterly Audit Packs, BRG-01..10) |
 | `pc-gross` | `lumen_pc.data_generator --out <data>`, then `lumen_pc.bridge_reconciler --data <data> --out <outputs>` (CTL-01..08, audit pack) |
 | `pc-net` | `lumen_ri.data_generator --data-dir <data>`, then `lumen_ri.ri_bridge --data-dir <data> --out-dir <outputs>` (CTL-01..08, audit pack) |
+| `pc-paa` | `lumen_paa.data_generator --seed 17 --out <data>`, then `lumen_paa.pipeline --data <data> --year 2026 --out <outputs>` (four quarterly close packs, PAA-01..11) |
 
 Inputs and outputs go to `<workdir>/<key>/data` and `<workdir>/<key>/outputs` (default work
 directory `lumen_runs/`), never into the installed packages. If the module is not installed, the
@@ -193,9 +196,9 @@ lumen bundle-docs --sources sources --out dist --version 0.3.0
   no-modules path works everywhere.
 - **Community edition** clones Lumen-17, runs `lumen run life-expenses --verify` and uploads the close
   summary and audit packs as an artifact.
-- **Orchestration across all modules** also clones the five commercial modules and runs
+- **Orchestration across all modules** also clones the six commercial modules and runs
   `lumen run all --verify`. It needs the repository secret `LUMEN_REPOS_TOKEN`, a fine-grained token
-  with read-only Contents access to those five repositories. Without it, as in a pull request from a
+  with read-only Contents access to those six repositories. Without it, as in a pull request from a
   fork, they are skipped. This repository's logs are public, so the job shows only each module's
   version and result, never its output.
 
@@ -216,7 +219,7 @@ pytest -v
 ```
 
 The tests never run the real upstream pipelines. A throwaway package stands in for a module, so the
-suite passes the same way with zero, some or all six modules installed. They cover the registry,
+suite passes the same way with zero, some or all seven modules installed. They cover the registry,
 every CLI command, missing-module handling, a mixed pass/fail/skip run with its summary JSON, the
 pytest gate runner and the release zip.
 
@@ -235,7 +238,7 @@ result.
 
 ## Licence
 
-MIT for this repository. Lumen-17 is also MIT. The commercial modules have their own licence; their
-versions published before the change remain MIT.
+MIT for this repository. Lumen-17 is also MIT. The commercial modules have their own licence; the
+versions published before the change in December 2026 remain MIT.
 
 To cite lumen-suite, use [10.5281/zenodo.25489089](https://doi.org/10.5281/zenodo.25489089).

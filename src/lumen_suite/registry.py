@@ -1,4 +1,4 @@
-"""Static metadata for the six Lumen modules: where they live, what they cover, how to run them.
+"""Static metadata for the seven Lumen modules: where they live, what they cover, how to run them.
 
 Nothing here computes anything actuarial. Each module's pipeline is a list of ``python -m`` calls
 into the upstream package's own public entry points. ``{data}`` and ``{out}`` in step arguments are
@@ -218,6 +218,21 @@ MODULES: tuple[Module, ...] = (
             Step("synthetic data", "lumen_ri.data_generator", ("--data-dir", "{data}")),
             Step("gross-to-net close", "lumen_ri.ri_bridge", ("--data-dir", "{data}", "--out-dir", "{out}")),
         ),
+    ),
+    Module(
+        key="pc-paa",
+        name="Lumen-PAA",
+        distribution="lumen-paa",
+        import_name="lumen_paa",
+        domain=PC,
+        scope="P&C PAA close: eligibility, onerous groups, LRC and LIC, combined ratio walk",
+        standard="IFRS 17.53-59, 88(b)",
+        tier=COMMERCIAL,
+        pipeline=(
+            Step("synthetic data", "lumen_paa.data_generator", ("--seed", "17", "--out", "{data}")),
+            Step("quarterly PAA close FY2026", "lumen_paa.pipeline", ("--data", "{data}", "--year", "2026", "--out", "{out}")),
+        ),
+        repo="lumen-paa",
     ),
 )
 

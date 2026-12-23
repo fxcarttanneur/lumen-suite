@@ -1,4 +1,4 @@
-"""lumen-suite: unified CLI, orchestrator and release bundler for the six Lumen close modules.
+"""lumen-suite: unified CLI, orchestrator and release bundler for the seven Lumen close modules.
 
 The suite holds no actuarial logic of its own. It finds the upstream packages, runs their public
 entry points in sequence and writes one close summary for the whole group.

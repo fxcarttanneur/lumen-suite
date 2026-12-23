@@ -1,6 +1,6 @@
 # What the six modules change in a composite insurer's close
 
-This page gathers, for an insurer that writes both life and P&C business, the close figures that each Lumen module documents for itself. It adds no new figure: every number below is quoted from the module it names, with a link to the page that derives it.
+This page gathers, for an insurer that writes both life and P&C business, the close figures that six Lumen modules document for themselves. The seventh, [Lumen-PAA](https://fx-cart-tanneur.gitbook.io/fx-cart-tanneur-docs/lumen-paa), has no such figures yet. It adds no new figure: every number below is quoted from the module it names, with a link to the page that derives it.
 
 Two kinds of number are kept apart, as in every module:
 
@@ -34,7 +34,7 @@ Read together, for a composite insurer: the life sign-off moves from about WD13 
 | Lumen-PC-Bridge | the dual-ledger close and Combined Ratio walk | about 1 s | [overview](https://fx-cart-tanneur.gitbook.io/fx-cart-tanneur-docs/lumen-pc-bridge) |
 | Lumen-RI | Q1 to Q4 close, valuation, bridge and 3,020 control checks | a few seconds | [chapter 5](https://fx-cart-tanneur.gitbook.io/fx-cart-tanneur-docs/lumen-ri/reference/05-close-acceleration-dag) |
 
-`lumen run all --verify` runs the six in sequence. The arithmetic, the reconciliations and the first drafts of commentary take seconds, not days; on a real book, reading the source systems' extracts will dominate. Run times at the scale of a real book have not been measured.
+`lumen run all --verify` runs all installed modules in sequence. The arithmetic, the reconciliations and the first drafts of commentary take seconds, not days; on a real book, reading the source systems' extracts will dominate. Run times at the scale of a real book have not been measured.
 
 ## Control evidence, every close
 
