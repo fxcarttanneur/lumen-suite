@@ -1,5 +1,7 @@
-"""Static metadata for the seven Lumen modules: where they live, what they cover, how to run them.
+"""The modules that the suite can run.
 
+The free edition holds Lumen-17. An installed extension package can add modules through the
+``lumen_suite.modules`` entry point group: the entry point names a tuple of ``Module`` objects.
 Nothing here computes anything actuarial. Each module's pipeline is a list of ``python -m`` calls
 into the upstream package's own public entry points. ``{data}`` and ``{out}`` in step arguments are
 replaced by the orchestrator with per-module folders inside the run's work directory.
@@ -7,125 +9,16 @@ replaced by the orchestrator with per-module folders inside the run's work direc
 
 from __future__ import annotations
 
-import importlib.util
-import json
 import re
-from dataclasses import dataclass, field
-from importlib.metadata import PackageNotFoundError, distribution
-from pathlib import Path
-from urllib.parse import unquote, urlparse
+from importlib.metadata import entry_points
 
-GITHUB_OWNER = "fxcarttanneur"
-GITHUB_BASE = f"https://github.com/{GITHUB_OWNER}"
+from lumen_suite.module import (  # noqa: F401  (re-exported)
+    COMMERCIAL, DOMAINS, GITHUB_BASE, GITHUB_OWNER, LIFE, OPEN, PC, TIERS, Module, Step,
+)
 
-LIFE = "Life"
-PC = "P&C"
-DOMAINS = (LIFE, PC)
+EXTENSION_GROUP = "lumen_suite.modules"
 
-OPEN = "open"              # free, public repository
-COMMERCIAL = "commercial"  # private repository, not part of the free edition
-TIERS = (OPEN, COMMERCIAL)
-
-
-@dataclass(frozen=True)
-class Step:
-    """One call to an upstream entry point: ``python -m <module> <args...>``."""
-
-    label: str
-    module: str
-    args: tuple[str, ...] = ()
-
-    def argv(self, data: Path, out: Path) -> list[str]:
-        return ["-m", self.module, *(a.format(data=data, out=out) for a in self.args)]
-
-
-@dataclass(frozen=True)
-class Module:
-    key: str                      # CLI name, e.g. "pc-net"
-    name: str                     # product name, e.g. "Lumen-RI"
-    distribution: str             # pip distribution name
-    import_name: str              # top-level Python package
-    domain: str                   # LIFE or PC, never both
-    scope: str                    # one-line description of what the module closes
-    standard: str                 # accounting references
-    doi: str | None = None        # Zenodo concept DOI, None until archived
-    pipeline: tuple[Step, ...] = field(default_factory=tuple)
-    repo: str | None = None       # GitHub repository slug when it differs from the product name
-    tier: str = OPEN              # OPEN or COMMERCIAL
-
-    @property
-    def repo_slug(self) -> str:
-        return self.repo or self.name
-
-    @property
-    def repo_url(self) -> str:
-        return f"{GITHUB_BASE}/{self.repo_slug}"
-
-    @property
-    def git_url(self) -> str:
-        return f"git+{self.repo_url}.git"
-
-    @property
-    def doi_url(self) -> str | None:
-        return f"https://doi.org/{self.doi}" if self.doi else None
-
-    @property
-    def is_commercial(self) -> bool:
-        return self.tier == COMMERCIAL
-
-    @property
-    def install_hint(self) -> str:
-        """How to get the module: a pip command when it is free, a plain notice when it is commercial.
-
-        The notice carries no link: this repository and the commercial product are kept separate.
-        """
-        if not self.is_commercial:
-            return f'pip install "{self.distribution} @ {self.git_url}"'
-        return "Commercial module, not part of the free edition"
-
-    def installed_version(self) -> str | None:
-        """Version of the installed distribution, or None when it is missing or unimportable."""
-        try:
-            dist = distribution(self.distribution)
-        except PackageNotFoundError:
-            return None
-        try:
-            if importlib.util.find_spec(self.import_name) is None:
-                return None
-        except (ImportError, ValueError):
-            return None
-        return dist.version
-
-    def is_installed(self) -> bool:
-        return self.installed_version() is not None
-
-    def source_checkout(self) -> Path | None:
-        """Repository root when the module is installed from a local checkout (``pip install -e``).
-
-        Read from the PEP 610 ``direct_url.json`` record. Its ``tests/`` folder holds the module's
-        pytest control gates, which ``lumen run --verify`` executes.
-        """
-        try:
-            text = distribution(self.distribution).read_text("direct_url.json")
-        except PackageNotFoundError:
-            return None
-        if not text:
-            return None
-        try:
-            url = json.loads(text).get("url", "")
-        except json.JSONDecodeError:
-            return None
-        parsed = urlparse(url)
-        if parsed.scheme != "file":
-            return None
-        path = unquote(parsed.path)
-        if re.match(r"^/[A-Za-z]:", path):  # file:///C:/... on Windows
-            path = path[1:]
-        root = Path(path)
-        return root if root.is_dir() else None
-
-
-MODULES: tuple[Module, ...] = (
+CORE_MODULES: tuple[Module, ...] = (
     Module(
         key="life-expenses",
         name="Lumen-17",
@@ -141,100 +34,27 @@ MODULES: tuple[Module, ...] = (
         ),
         repo="lumen-17-ifrs17-expenses",
     ),
-    Module(
-        key="life-csm",
-        name="Lumen-CSM",
-        distribution="lumen-csm",
-        import_name="lumen_csm",
-        domain=LIFE,
-        scope="Life CSM roll-forward (GMM and VFA) and FIS Prophet to SAP FPSL tie-out",
-        standard="IFRS 17.38-46, B96-B119",
-        doi="10.5281/zenodo.25410862",
-        tier=COMMERCIAL,
-        pipeline=(
-            Step("synthetic data", "lumen_csm.data_generator", ("--year", "2026", "--seed", "17", "--out", "{data}")),
-            Step("quarterly CSM close FY2026", "lumen_csm.pipeline", ("--data", "{data}", "--year", "2026", "--out", "{out}")),
-        ),
-        repo="lumen-csm-ifrs17-reconciler",
-    ),
-    Module(
-        key="life-aom",
-        name="Lumen-AoM",
-        distribution="lumen-aom",
-        import_name="lumen_aom",
-        domain=LIFE,
-        scope="Life analysis of movement of the LRC (BEL, RA, CSM, LC) and CFO variance commentary",
-        standard="IFRS 17.40-52, 101-104, B96-B119",
-        doi="10.5281/zenodo.25489079",
-        tier=COMMERCIAL,
-        pipeline=(
-            Step("synthetic step runs", "lumen_aom.data_generator", ("--seed", "17", "--out", "{data}")),
-            Step("quarterly AoM close FY2026", "lumen_aom.pipeline", ("--data", "{data}", "--year", "2026", "--out", "{out}")),
-        ),
-        repo="lumen-aom",
-    ),
-    Module(
-        key="life-bridge",
-        name="Lumen-Life-Bridge",
-        distribution="lumen-life-bridge",
-        import_name="lumen_life_bridge",
-        domain=LIFE,
-        scope="Life Swiss statutory (CO/FINMA) to IFRS 17 equity and profit bridge, GMM and VFA",
-        standard="IFRS 17.33-47, 88, B119; CO, AVO-FINMA",
-        doi="10.5281/zenodo.25533879",
-        tier=COMMERCIAL,
-        pipeline=(
-            Step("synthetic statutory extracts", "lumen_life_bridge.data_generator", ("--seed", "17", "--out", "{data}")),
-            Step("dual-basis close FY2026", "lumen_life_bridge.pipeline", ("--data", "{data}", "--year", "2026", "--out", "{out}")),
-        ),
-        repo="lumen-life-bridge",
-    ),
-    Module(
-        key="pc-gross",
-        name="Lumen-PC-Bridge",
-        distribution="lumen-pc-bridge",
-        import_name="lumen_pc",
-        domain=PC,
-        scope="Gross P&C Swiss Local GAAP (CO/FINMA) to IFRS 17 PAA combined ratio walk",
-        standard="IFRS 17.53-59 (PAA), LIC",
-        doi="10.5281/zenodo.25380818",
-        tier=COMMERCIAL,
-        pipeline=(
-            Step("synthetic data", "lumen_pc.data_generator", ("--out", "{data}")),
-            Step("dual-ledger close", "lumen_pc.bridge_reconciler", ("--data", "{data}", "--out", "{out}")),
-        ),
-    ),
-    Module(
-        key="pc-net",
-        name="Lumen-RI",
-        distribution="lumen-ri",
-        import_name="lumen_ri",
-        domain=PC,
-        scope="P&C reinsurance held and gross-to-net close bridge",
-        standard="IFRS 17.60-70A",
-        doi="10.5281/zenodo.25393819",
-        tier=COMMERCIAL,
-        pipeline=(
-            Step("synthetic data", "lumen_ri.data_generator", ("--data-dir", "{data}")),
-            Step("gross-to-net close", "lumen_ri.ri_bridge", ("--data-dir", "{data}", "--out-dir", "{out}")),
-        ),
-    ),
-    Module(
-        key="pc-paa",
-        name="Lumen-PAA",
-        distribution="lumen-paa",
-        import_name="lumen_paa",
-        domain=PC,
-        scope="P&C PAA close: eligibility, onerous groups, LRC and LIC, combined ratio walk",
-        standard="IFRS 17.53-59, 88(b)",
-        tier=COMMERCIAL,
-        pipeline=(
-            Step("synthetic data", "lumen_paa.data_generator", ("--seed", "17", "--out", "{data}")),
-            Step("quarterly PAA close FY2026", "lumen_paa.pipeline", ("--data", "{data}", "--year", "2026", "--out", "{out}")),
-        ),
-        repo="lumen-paa",
-    ),
 )
+
+
+def load_extensions() -> tuple[tuple[Module, ...], tuple[str, ...]]:
+    """Modules added by installed extension packages, and a message for each one that cannot be loaded."""
+    modules: list[Module] = []
+    errors: list[str] = []
+    for ep in sorted(entry_points(group=EXTENSION_GROUP), key=lambda e: e.name):
+        try:
+            added = tuple(ep.load())
+            if not all(isinstance(m, Module) for m in added):
+                raise TypeError("it does not provide Module objects")
+        except Exception as exc:  # a broken extension must not stop the free edition
+            errors.append(f"extension {ep.name!r} could not be loaded: {exc}")
+        else:
+            modules.extend(added)
+    return tuple(modules), tuple(errors)
+
+
+_EXTRA, EXTENSION_ERRORS = load_extensions()
+MODULES: tuple[Module, ...] = CORE_MODULES + _EXTRA
 
 RUN_ORDER: tuple[str, ...] = tuple(m.key for m in MODULES)
 

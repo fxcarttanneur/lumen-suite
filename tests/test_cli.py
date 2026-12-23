@@ -1,7 +1,7 @@
 """Tests for the lumen CLI, the registry and the orchestrator.
 
 They never run the real upstream pipelines: a tiny throwaway package stands in for a Lumen module,
-so the suite passes the same way whether 0, some or all seven modules are installed.
+so the suite passes the same way whether or not Lumen-17 or an extension package is installed.
 """
 
 from __future__ import annotations
@@ -23,6 +23,14 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 # --- fixtures ---------------------------------------------------------------------------------------
+
+@pytest.fixture(autouse=True)
+def free_edition(monkeypatch):
+    """Test the free edition even where an extension package is installed."""
+    monkeypatch.setattr(registry, "MODULES", registry.CORE_MODULES)
+    monkeypatch.setattr(registry, "RUN_ORDER", tuple(m.key for m in registry.CORE_MODULES))
+    monkeypatch.setattr(registry, "EXTENSION_ERRORS", ())
+
 
 @pytest.fixture
 def fake_pkg(tmp_path, monkeypatch):
@@ -90,23 +98,12 @@ def test_version_flag(capsys):
 
 # --- registry ---------------------------------------------------------------------------------------
 
-def test_registry_has_the_seven_required_modules():
-    assert registry.RUN_ORDER == ("life-expenses", "life-csm", "life-aom", "life-bridge", "pc-gross", "pc-net",
-                                  "pc-paa")
-    names = {m.key: m.name for m in registry.MODULES}
-    assert names == {"life-expenses": "Lumen-17", "life-csm": "Lumen-CSM", "life-aom": "Lumen-AoM",
-                     "life-bridge": "Lumen-Life-Bridge",
-                     "pc-gross": "Lumen-PC-Bridge", "pc-net": "Lumen-RI", "pc-paa": "Lumen-PAA"}
+def test_free_edition_holds_lumen_17_only():
+    assert [(m.key, m.name, m.is_commercial) for m in registry.MODULES] == [("life-expenses", "Lumen-17", False)]
 
 
 def test_registry_integrity_is_clean():
     assert registry.integrity_errors() == []
-
-
-def test_domain_separation():
-    domains = {m.key: m.domain for m in registry.MODULES}
-    assert domains["life-expenses"] == domains["life-csm"] == domains["life-aom"] == domains["life-bridge"] == LIFE
-    assert domains["pc-gross"] == domains["pc-net"] == domains["pc-paa"] == PC
 
 
 def test_urls_and_dois():
@@ -118,17 +115,48 @@ def test_urls_and_dois():
     assert registry.get("life-expenses").doi == "10.5281/zenodo.25092978"
 
 
-def test_only_lumen_17_is_free():
-    assert [m.key for m in registry.MODULES if not m.is_commercial] == ["life-expenses"]
-
-
 def test_install_hint_depends_on_edition():
     assert registry.get("life-expenses").install_hint == (
         'pip install "lumen17 @ git+https://github.com/fxcarttanneur/lumen-17-ifrs17-expenses.git"')
-    for m in registry.MODULES:
-        if m.is_commercial:
-            # No link: the free repository and the commercial product are kept separate.
-            assert m.install_hint == "Commercial module, not part of the free edition"
+    # No link: the free repository and the commercial product are kept separate.
+    commercial = replace(make_module("a", "fakelumen.ok"), tier=registry.COMMERCIAL)
+    assert commercial.install_hint == "Commercial module, not part of the free edition"
+
+
+class FakeEntryPoint:
+    def __init__(self, name, value):
+        self.name, self.value = name, value
+
+    def load(self):
+        if isinstance(self.value, Exception):
+            raise self.value
+        return self.value
+
+
+def test_extension_adds_its_modules(monkeypatch):
+    extra = make_module("extra", "fakelumen.ok")
+    monkeypatch.setattr(registry, "entry_points", lambda group: [FakeEntryPoint("ext", (extra,))])
+    assert registry.load_extensions() == ((extra,), ())
+
+
+def test_broken_extension_is_reported_and_does_not_stop_the_suite(capsys, monkeypatch):
+    broken = [FakeEntryPoint("a", ImportError("no such package")), FakeEntryPoint("b", ("not a module",))]
+    monkeypatch.setattr(registry, "entry_points", lambda group: broken)
+    modules, errors = registry.load_extensions()
+    assert modules == () and len(errors) == 2
+    monkeypatch.setattr(registry, "EXTENSION_ERRORS", errors)
+    code, _, err = run_cli(capsys, "status")
+    assert code == 0 and "no such package" in err
+    code, out, _ = run_cli(capsys, "verify")
+    assert code == cli.EXIT_FAILED and "no such package" in out
+
+
+def test_include_commercial_is_offered_only_with_commercial_modules(capsys, monkeypatch):
+    argv = ["bundle-docs", "--sources", "x", "--include-commercial"]
+    with pytest.raises(SystemExit):
+        cli.build_parser().parse_args(argv)
+    monkeypatch.setattr(registry, "MODULES", (replace(make_module("a", "fakelumen.ok"), tier=registry.COMMERCIAL),))
+    assert cli.build_parser().parse_args(argv).include_commercial is True
 
 
 def test_integrity_catches_unknown_tier():
@@ -172,11 +200,12 @@ def test_status_lists_all_modules(capsys):
 def test_status_without_any_module_gives_install_instructions(capsys, none_installed):
     code, out, _ = run_cli(capsys, "status")
     assert code == 0
-    assert "0 of 7 modules installed" in out
-    assert out.count("not installed") == 7
+    assert "0 of 1 modules installed" in out
+    assert out.count("not installed") == 1
     for m in registry.MODULES:
         assert m.install_hint in out
-    assert out.index("Free / Open Core:") < out.index("pip install") < out.index("Commercial:")
+    assert out.index("Free / Open Core:") < out.index("pip install")
+    assert "Commercial:" not in out
     assert "Traceback" not in out
 
 
@@ -185,17 +214,17 @@ def test_status_json(capsys, none_installed):
     assert code == 0
     data = json.loads(out)
     assert [r["key"] for r in data["modules"]] == list(registry.RUN_ORDER)
-    assert [r["tier"] for r in data["modules"]] == ["open"] + ["commercial"] * 6
+    assert [r["tier"] for r in data["modules"]] == ["open"]
     assert all(r["installed"] is False and r["version"] is None for r in data["modules"])
 
 
 # --- run --------------------------------------------------------------------------------------------
 
 def test_run_missing_module_is_actionable(capsys, none_installed, tmp_path):
-    code, _, err = run_cli(capsys, "run", "pc-net", "--workdir", str(tmp_path))
+    code, _, err = run_cli(capsys, "run", "life-expenses", "--workdir", str(tmp_path))
     assert code == cli.EXIT_USAGE
-    assert "Lumen-RI (pc-net) is not installed" in err
-    assert registry.get("pc-net").install_hint in err
+    assert "Lumen-17 (life-expenses) is not installed" in err
+    assert registry.get("life-expenses").install_hint in err
     assert "Traceback" not in err
 
 
@@ -212,7 +241,7 @@ def test_run_all_with_nothing_installed_writes_skipped_summary(capsys, none_inst
     assert "nothing to run" in out
     summary = json.loads((tmp_path / orchestrator.SUMMARY_FILENAME).read_text(encoding="utf-8"))
     assert summary["overall_status"] == "skipped"
-    assert summary["counts"] == {"passed": 0, "failed": 0, "skipped": 7}
+    assert summary["counts"] == {"passed": 0, "failed": 0, "skipped": 1}
     assert all(registry.get(m["key"]).install_hint in m["message"] for m in summary["modules"])
 
 
@@ -246,8 +275,8 @@ def test_run_all_sequence_with_pass_fail_and_skip(capsys, fake_pkg, monkeypatch,
 
 
 def test_run_single_module_passes(capsys, fake_pkg, monkeypatch, tmp_path):
-    monkeypatch.setattr(registry, "MODULES", (make_module("pc-net", "fakelumen.ok"),))
-    code, out, _ = run_cli(capsys, "run", "pc-net", "--workdir", str(tmp_path))
+    monkeypatch.setattr(registry, "MODULES", (make_module("life-expenses", "fakelumen.ok"),))
+    code, out, _ = run_cli(capsys, "run", "life-expenses", "--workdir", str(tmp_path))
     assert code == 0
     assert "Suite close: PASSED" in out
     assert (tmp_path / orchestrator.SUMMARY_FILENAME).is_file()
@@ -276,7 +305,7 @@ def test_verify_command_with_nothing_installed(capsys, none_installed):
     code, out, _ = run_cli(capsys, "verify")
     assert code == 0
     assert "ok   registry" in out
-    assert out.count("skip ") == 7
+    assert out.count("skip ") == 1
     code, _, _ = run_cli(capsys, "verify", "--strict")
     assert code == cli.EXIT_FAILED
 
@@ -290,46 +319,7 @@ def test_verify_flags_missing_entry_point(capsys, fake_pkg, monkeypatch):
 
 # --- bundle-docs ------------------------------------------------------------------------------------
 
-def test_bundle_docs_builds_complete_zip(capsys, tmp_path):
-    sources = tmp_path / "sources"
-    ri = sources / "Lumen-RI"
-    (ri / "docs").mkdir(parents=True)
-    (ri / "src" / "lumen_ri" / "__pycache__").mkdir(parents=True)
-    (ri / "lite").mkdir()
-    (ri / ".git").mkdir()
-    (ri / "README.md").write_text("# RI")
-    (ri / "docs" / "white-paper.md").write_text("# WP")
-    (ri / "src" / "lumen_ri" / "__init__.py").write_text("")
-    (ri / "src" / "lumen_ri" / "__pycache__" / "x.pyc").write_text("")
-    (ri / "lite" / "index.html").write_text("<html/>")
-    (ri / ".git" / "HEAD").write_text("ref")
-    rendered = tmp_path / "rendered" / "Lumen-RI"
-    rendered.mkdir(parents=True)
-    (rendered / "white-paper.pdf").write_bytes(b"%PDF")
-
-    code, out, _ = run_cli(capsys, "bundle-docs", "--sources", str(sources), "--rendered",
-                           str(tmp_path / "rendered"), "--out", str(tmp_path / "dist"), "--version", "v1.2.3",
-                           "--include-commercial")
-
-    assert code == 0
-    zpath = tmp_path / "dist" / "lumen-suite-v1.2.3-complete.zip"
-    assert zpath.is_file()
-    names = set(zipfile.ZipFile(zpath).namelist())
-    root = "lumen-suite-v1.2.3"
-    assert f"{root}/Lumen-RI/README.md" in names
-    assert f"{root}/Lumen-RI/docs/white-paper.md" in names
-    assert f"{root}/Lumen-RI/lite/index.html" in names
-    assert f"{root}/white-papers/Lumen-RI/white-paper.pdf" in names
-    assert not any("__pycache__" in n or ".git/" in n for n in names)
-    manifest = json.loads(zipfile.ZipFile(zpath).read(f"{root}/MANIFEST.json"))
-    status = {m["name"]: m["status"] for m in manifest["modules"]}
-    assert status == {"Lumen-17": "missing", "Lumen-CSM": "missing", "Lumen-AoM": "missing",
-                      "Lumen-Life-Bridge": "missing", "Lumen-PC-Bridge": "missing",
-                      "Lumen-RI": "bundled", "Lumen-PAA": "missing"}
-    assert "1 of 7 modules" in out
-
-
-def test_bundle_docs_leaves_commercial_modules_out_by_default(capsys, tmp_path):
+def test_bundle_docs_packages_the_free_module_only(capsys, tmp_path):
     for name in ("Lumen-17", "Lumen-RI"):
         (tmp_path / "sources" / name / "src").mkdir(parents=True)
         (tmp_path / "sources" / name / "src" / "engine.py").write_text("")
@@ -343,7 +333,7 @@ def test_bundle_docs_leaves_commercial_modules_out_by_default(capsys, tmp_path):
     assert "lumen-suite-v1.2.3/Lumen-17/lumen17/pipeline.py" in zf.namelist()
     assert not any("Lumen-RI" in n for n in zf.namelist())
     manifest = json.loads(zf.read("lumen-suite-v1.2.3/MANIFEST.json"))
-    assert [m["status"] for m in manifest["modules"]] == ["bundled"] + ["commercial"] * 6
+    assert [m["status"] for m in manifest["modules"]] == ["bundled"]
 
 
 def test_bundle_docs_missing_sources_is_actionable(capsys, tmp_path):
