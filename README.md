@@ -132,6 +132,14 @@ git clone https://github.com/fxcarttanneur/lumen-17-ifrs17-expenses.git sources/
 lumen bundle-docs --sources sources --out dist --version 0.5.0
 ```
 
+## Make it your own
+
+`lumen run` closes the synthetic insurer, to show the whole chain and to test an installation. To close
+your own ledger, you fill in a data folder and run the module itself. In Lumen-17, you set your cost
+centres, products, currency and thresholds in files and describe your own extracts once, without
+touching the code. Chapter 7, "Make it your own", of the
+[Lumen-17 documentation](https://fx-cart-tanneur.gitbook.io/fx-cart-tanneur-docs/lumen-17) takes you through it.
+
 ## Exit codes
 
 | Code | Meaning |
