@@ -21,8 +21,6 @@ close from the command line on synthetic data.
 same `lumen` command, for one close across life and P&C. It is not part of this repository. The
 [documentation](https://fx-cart-tanneur.gitbook.io/fx-cart-tanneur-docs) describes each module.
 
-Module and suite versions released under the MIT licence before these changes keep that licence.
-
 | CLI key | Module | Domain | Scope | Standard |
 |---|---|---|---|---|
 | `life-expenses` | [Lumen-17](https://github.com/fxcarttanneur/lumen-17-ifrs17-expenses) | Life | GL expense attribution and two-stage step-down | IFRS 17.B65-B66 |
