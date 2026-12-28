@@ -90,5 +90,6 @@ There is also a prompt, `draft_close_commentary`, and a page on what the assista
 - **"No folder is open to Lumen"**: `LUMEN_ALLOWED_DIRS` is missing from the configuration.
 - **"The close did not finish"**: the reason is in `suite_close_summary.json` in the output folder. It stays there because it can quote ledger lines.
 - **"already holds results"**: a closed period is never overwritten. Choose another output folder.
+- **"Strict mode is on"**: the insurer has ruled out AI for this close, with `LUMEN_NO_AI=1` or with `"no_ai": true` in `policy.json`. A person can run it with `lumen run` in a terminal. One strict close in a results folder closes the whole folder to the assistant.
 - **The status is "blocked"**: a control failed. The answer names it. Do not use the figures.
 - **The assistant says it has no such tool**: quit and restart it completely, then start a new chat. If that does not help, run `lumen mcp` in a terminal. It should wait without printing anything. Stop it with Ctrl+C.

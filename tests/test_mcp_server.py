@@ -19,7 +19,7 @@ pytest.importorskip("mcp.server.mcpserver", reason="needs the 'mcp' extra")
 from mcp import ClientSession, StdioServerParameters, stdio_client  # noqa: E402
 from mcp.server.mcpserver.exceptions import ToolError  # noqa: E402
 
-from lumen_suite import cli, mcp_server, registry  # noqa: E402
+from lumen_suite import cli, mcp_server, orchestrator, registry  # noqa: E402
 from test_own_data import ledger, module  # noqa: E402,F401  (fixtures)
 
 LUMEN_17 = registry.get("life-expenses").is_installed()
@@ -91,6 +91,29 @@ def test_folders_outside_the_allowed_ones_are_refused(module, ledger, tmp_path, 
 
 
 @pytest.mark.skipif(os.name == "nt", reason="links need special rights on Windows")
+def test_strict_mode_keeps_the_assistant_out(module, ledger, tmp_path, monkeypatch):
+    out = tmp_path / "out"
+    results = mcp_server.lumen_run_close("fake", str(ledger), str(out), "2026-07")["results_dir"]
+    (out / "2026-07").mkdir(exist_ok=True)
+    (out / "2026-07" / "run_manifest.json").write_text('{"no_ai": true}')
+    with pytest.raises(ToolError, match="Strict mode"):
+        mcp_server.lumen_read_controls("fake", results)
+    (ledger / "policy.json").write_text('{"no_ai": true}')
+    with pytest.raises(ToolError, match="Strict mode"):
+        mcp_server.lumen_run_close("fake", str(ledger), str(tmp_path / "new"), "2026-08")
+    assert not (tmp_path / "new").exists()
+    monkeypatch.setenv(mcp_server.NO_AI, "1")
+    with pytest.raises(ToolError, match="Strict mode"):
+        mcp_server.lumen_run_demo("fake", str(tmp_path))
+
+
+def test_programs_can_see_that_an_assistant_started_them(monkeypatch):
+    monkeypatch.setenv(mcp_server.ASSISTANT, "")
+    monkeypatch.setattr(mcp_server, "build", lambda: type("S", (), {"run": lambda self, how: None})())
+    mcp_server.serve()
+    assert orchestrator._child_env()[mcp_server.ASSISTANT] == "1"
+
+
 def test_a_link_out_of_the_allowed_folder_is_refused(module, ledger, tmp_path, monkeypatch):
     opened = tmp_path / "opened"
     opened.mkdir()
