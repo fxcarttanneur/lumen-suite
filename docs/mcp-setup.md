@@ -54,7 +54,7 @@ On macOS:
 }
 ```
 
-Quit Claude Desktop completely and start it again.
+Then restart Claude Desktop. Closing the window is not enough: on Windows, right-click the Claude icon in the system tray and choose Quit. Until the app has restarted, it does not know Lumen.
 
 ## Claude Code
 
@@ -64,7 +64,15 @@ claude mcp add --env LUMEN_ALLOWED_DIRS=/Users/you/Lumen --transport stdio lumen
 
 ## Try it
 
-Ask: *"Run the Lumen demo in /Users/you/Lumen and tell me what needs review."* The answer should say that the data is synthetic and that all twelve months need review.
+Start a new chat and name the tool:
+
+> Use the lumen_run_demo tool from the lumen MCP server. Module: life-expenses. Output folder: /Users/you/Lumen. If you do not have that tool, say so and stop.
+
+The answer should say that the data is synthetic and that all twelve months need review, and the output folder should now hold a `lumen-demo` folder.
+
+### If you also have the Lumen-17 skill
+
+The skill and this server are separate. The skill runs its own copy of the engine, guides you through each posting, and so **shows the assistant posting lines, descriptions and vendor names**. The server does not. A request such as "use Lumen" can go to either one. Name the tool, as above, or switch the skill off when only control results and totals may reach the assistant.
 
 To close your own ledger, prepare a data folder as described in chapter 7 of the [Lumen-17 documentation](https://fx-cart-tanneur.gitbook.io/fx-cart-tanneur-docs/lumen-17), then name the data folder, an output folder and the month.
 
@@ -82,4 +90,4 @@ There is also a prompt, `draft_close_commentary`, and a page on what the assista
 - **"No folder is open to Lumen"**: `LUMEN_ALLOWED_DIRS` is missing from the configuration.
 - **"The close did not finish"**: the reason is in `suite_close_summary.json` in the output folder. It stays there because it can quote ledger lines.
 - **"already holds results"**: a closed period is never overwritten. Choose another output folder.
-- **The assistant does not show Lumen**: run `lumen mcp` in a terminal. It should wait without printing anything. Stop it with Ctrl+C.
+- **The assistant says it has no such tool**: quit and restart it completely, then start a new chat. If that does not help, run `lumen mcp` in a terminal. It should wait without printing anything. Stop it with Ctrl+C.
