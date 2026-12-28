@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 from pathlib import Path
 
 from lumen_suite.registry import Module
@@ -28,11 +29,21 @@ class ControlsError(Exception):
     """The control results cannot be found or trusted."""
 
 
+def covers(period: str, name: str) -> bool:
+    """Whether ``period`` is ``name`` or the year that holds it: 2026 covers 2026-07 and 2026Q3."""
+    return name == period or (re.fullmatch(r"\d{4}", period, re.ASCII) is not None
+                              and name.startswith((f"{period}-", f"{period}Q")))
+
+
 def find_packs(module: Module, out: Path) -> list[tuple[str, Path]]:
-    """Each closed period in ``out`` with its control file, in order."""
+    """Each control file in ``out`` with its period, in order.
+
+    The period is the name of the pack's folder. It is empty for a control file directly in ``out``,
+    which names its period itself.
+    """
     if module.controls is None or not out.is_dir():
         return []
-    return sorted((p.parent.name, p) for p in out.glob(module.controls))
+    return sorted(("" if p.parent == out else p.parent.name, p) for p in out.glob(module.controls))
 
 
 def _load(path: Path, kind: type):
@@ -45,55 +56,73 @@ def _load(path: Path, kind: type):
     return content
 
 
-def _read_pack(module: Module, period: str, path: Path) -> tuple[dict, list[dict]]:
+def _lumen_17_pack(module: Module, path: Path) -> dict:
+    """The format of Lumen-17: a list of controls next to a ``run_manifest.json``."""
     final = path.parent / "final"
     locked = (final / "lock_manifest.json").is_file()
     if locked:
         path = final / path.name
-    rows = []
-    for c in _load(path, list):
-        # An unknown status must never pass for a good one.
-        if not isinstance(c, dict) or c.get("status") not in _ORDER or not c.get("control"):
-            raise ControlsError(f"{path} holds a control without a known status: {c!r}")
-        rows.append({"period": period, "control": c["control"], "status": c["status"],
-                     "subject": c.get("subject", ""), "detail": c.get("detail", ""), "value": c.get("value"),
-                     "source": str(path)})
-    if not rows:
-        raise ControlsError(f"{path} holds no controls")
-
+    controls = _load(path, list)
     manifest = _load(path.parent / "run_manifest.json", dict)
     recorded = (manifest.get("outputs") or {}).get(path.name)
     if recorded and recorded != hashlib.sha256(path.read_bytes()).hexdigest():
         raise ControlsError(f"{path} was changed after the close")
-    status = manifest.get("status")
+    return {"period": path.parent.parent.name if locked else path.parent.name,
+            "status": manifest.get("status"), "locked": locked, "controls": controls, "source": str(path),
+            "totals": {k: manifest[k] for k in module.totals if k in manifest}}
+
+
+def _read_pack(module: Module, name: str, path: Path) -> tuple[dict, list[dict]]:
+    if module.read_pack is None:
+        pack = _lumen_17_pack(module, path)
+    else:
+        try:
+            pack = module.read_pack(path)
+        except (OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
+            raise ControlsError(f"{path} does not have the expected content: {exc!r}") from exc
+    period, source = pack.get("period"), pack.get("source", str(path))
+    if not period or (name and period != name):
+        raise ControlsError(f"{source} is for period {period!r}, not {name!r}")
+    rows = []
+    for c in pack["controls"]:
+        # An unknown status must never pass for a good one.
+        if not isinstance(c, dict) or c.get("status") not in _ORDER or not c.get("control"):
+            raise ControlsError(f"{source} holds a control without a known status: {c!r}")
+        rows.append({"period": period, "control": c["control"], "status": c["status"],
+                     "subject": c.get("subject", ""), "detail": c.get("detail", ""), "value": c.get("value"),
+                     "source": source})
+    if not rows:
+        raise ControlsError(f"{source} holds no controls")
+    status = pack["status"]
     if status not in _WORST_FIRST:
-        raise ControlsError(f"{path.parent / 'run_manifest.json'} has no known status: {status!r}")
+        raise ControlsError(f"{source}: the close has no known status: {status!r}")
     if any(r["status"] == FAIL for r in rows):
         status = BLOCKED
     elif status == CLEAN and any(r["status"] == ALERT for r in rows):
         status = NEEDS_REVIEW
-    return {"period": period, "status": status, "locked": locked,
-            "totals": {k: manifest[k] for k in module.totals if k in manifest}, "source": str(path)}, rows
+    return {"period": period, "status": status, "locked": bool(pack.get("locked")),
+            "totals": pack.get("totals") or {}, "source": source}, rows
 
 
 def read_controls(module: Module, out: Path | str, period: str | None = None) -> dict:
     """The controls of every closed period in ``out``: failures first, then alerts, then passes.
 
-    ``period`` keeps one month (``2026-07``) or a whole year (``2026``). Raises ``ControlsError``
+    ``period`` keeps one month (``2026-07``), one quarter (``2026Q3``) or a whole year (``2026``). Raises ``ControlsError``
     rather than return a partial or doubtful answer.
     """
     out = Path(out).resolve()
     if module.controls is None:
         raise ControlsError(f"{module.name} does not say where its control results are")
-    packs = [(name, path) for name, path in find_packs(module, out)
-             if period is None or name == period or name.startswith(f"{period}-")]
-    if not packs:
-        raise ControlsError(f"no control results{f' for {period}' if period else ''} in {out}")
     periods, rows = [], []
-    for name, path in packs:
+    for name, path in find_packs(module, out):
+        if period and name and not covers(period, name):
+            continue
         pack, controls = _read_pack(module, name, path)
-        periods.append(pack)
-        rows += controls
+        if not period or covers(period, pack["period"]):
+            periods.append(pack)
+            rows += controls
+    if not periods:
+        raise ControlsError(f"no control results{f' for {period}' if period else ''} in {out}")
     rows.sort(key=lambda r: _ORDER.index(r["status"]))  # stable: periods stay in order
     return {
         "module": module.key,

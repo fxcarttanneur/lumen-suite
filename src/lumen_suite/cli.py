@@ -118,7 +118,8 @@ def _show_controls(module: registry.Module, out: Path, period: str | None, as_js
             print(f"  {p['period']}  {p['status']}{', locked' if p['locked'] else ''}")
         for r in report["controls"]:
             if r["status"] != "pass":
-                print(f"  {r['status'].upper():<5} {r['period']}  {r['control']} {r['subject']}: {r['detail']}")
+                name = f"{r['control']} {r['subject']}".rstrip()
+                print(f"  {r['status'].upper():<5} {r['period']}  {name}: {r['detail']}")
     return EXIT_FAILED if report["status"] == controls.BLOCKED else EXIT_OK
 
 

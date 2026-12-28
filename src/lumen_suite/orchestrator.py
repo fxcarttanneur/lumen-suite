@@ -22,7 +22,7 @@ from pathlib import Path
 from typing import Callable, Iterable
 
 from lumen_suite import __version__
-from lumen_suite.controls import find_packs
+from lumen_suite.controls import covers, find_packs
 from lumen_suite.registry import MODULES, Module, Step
 
 SUMMARY_FILENAME = "suite_close_summary.json"
@@ -183,7 +183,11 @@ def close_own_data(module: Module, data: Path | str, period: str, out: Path | st
         raise InputError("the data folder and the output folder must be separate, and neither inside the other")
     if (out.parent / "data" / MARKER).is_file():
         raise InputError(f"{out} belongs to a synthetic run. Choose another output folder")
-    closed = [name for name, _ in find_packs(module, out) if name == period or name.startswith(f"{period}-")]
+    results = find_packs(module, out)
+    if results and match.fresh:
+        raise InputError(f"{out} already holds results, and {module.name} writes several periods at once. "
+                         "Results are never overwritten: choose an empty --out")
+    closed = [name or "a close" for name, _ in results if not name or covers(period, name)]
     if closed:
         raise InputError(f"{out} already holds results for {', '.join(closed)}. Results are never overwritten: "
                          "choose another --out, or move the old results away")

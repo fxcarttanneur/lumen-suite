@@ -40,7 +40,7 @@ lumen-suite/
   - `lumen run life-expenses` — Executes `Lumen-17` pipeline.
   - `lumen run life-expenses --data DIR --period 2026-07 --out DIR` — Closes the user's own data. Never writes to the data folder.
   - `lumen controls life-expenses` — Shows the control results of a close.
-  - `lumen mcp` — Serves an AI assistant on this computer. Free, no key. It returns control results and totals, never ledger lines, descriptions, vendors or program output, and it refuses commercial modules.
+  - `lumen mcp` — Serves an AI assistant on this computer. Free, no key. It returns control results and totals, never ledger lines, descriptions, vendors or program output, and it refuses a commercial module unless the extension's own `access` check allows it. Licence code never goes in this repository.
   - `lumen run all --verify` — Runs all installed pipelines in sequence, executes their `pytest` control gates, and writes a unified `suite_close_summary.json`.
 - **GitHub Actions Release Bundler (`.github/workflows/bundle_release.yml`):**
   - Triggered on version tags (`v*`) or `workflow_dispatch`.

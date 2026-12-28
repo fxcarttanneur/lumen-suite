@@ -97,15 +97,28 @@ def _allowed(folder: str) -> Path:
     return path
 
 
+def _refusal(module: registry.Module) -> str | None:
+    """Why the assistant may not use this module, or None. The free edition is never refused."""
+    if not module.is_commercial:
+        return None
+    if module.access is None:
+        return f"{module.name} is a commercial module and is not available through the assistant."
+    try:
+        return module.access(module.key)
+    except Exception as exc:  # a check that breaks must not open the module
+        return f"{module.name} is not available: its access check failed ({type(exc).__name__})."
+
+
 def _module(key: str) -> registry.Module:
     try:
         module = registry.get(key)
     except KeyError as exc:
         raise ToolError(exc.args[0]) from exc
-    if module.is_commercial:
-        raise ToolError(f"{module.name} is a commercial module and is not available through the assistant.")
     if not module.is_installed():
         raise ToolError(f"{module.name} is not installed. {module.install_hint}")
+    refusal = _refusal(module)
+    if refusal:
+        raise ToolError(refusal)
     return module
 
 
@@ -123,9 +136,26 @@ def _controls(module: registry.Module, out: Path, period: str | None, include_pa
     return report
 
 
+def _blocked_by_a_control(module: registry.Module, result: orchestrator.ModuleResult, out: Path,
+                          period: str | None) -> bool:
+    """Whether the program stopped with an error because a control failed, and wrote the control results.
+
+    Only for a close of the user's own data: its results are new, where a demo can find older ones.
+    """
+    last = result.steps[-1] if result.steps else None
+    if period is None or last is None or last.ok or last.returncode == orchestrator.TIMED_OUT:
+        return False
+    if not result.message.startswith("step "):  # the data folder changed: nothing can be relied on
+        return False
+    try:
+        return controls.read_controls(module, out, period)["status"] == controls.BLOCKED
+    except controls.ControlsError:
+        return False
+
+
 def _finish(module: registry.Module, result: orchestrator.ModuleResult, summary: dict, out: Path,
             period: str | None) -> dict:
-    if result.status != orchestrator.PASSED:
+    if result.status != orchestrator.PASSED and not _blocked_by_a_control(module, result, out, period):
         # The program's own output can quote ledger lines, so it stays on the user's computer.
         raise ToolError(f"The close did not finish: {result.message}. "
                         f"The details for the user are in {summary['summary_path']}")
@@ -146,7 +176,8 @@ def lumen_status() -> dict:
         "modules": [{
             "module": m.key, "name": m.name, "version": m.installed_version(), "installed": m.is_installed(),
             "domain": m.domain, "edition": m.tier, "scope": m.scope, "standard": m.standard,
-            "available_here": m.is_installed() and not m.is_commercial,
+            "available_here": m.is_installed() and _refusal(m) is None,
+            "not_available_because": _refusal(m) if m.is_installed() else "not installed",
             "own_data_periods": [c.example for c in m.close],
         } for m in registry.MODULES],
     }
@@ -172,8 +203,8 @@ def lumen_run_close(module: str, input_dir: str, output_dir: str, period: str) -
     """Close one period from the user's own data folder and return the control results.
 
     Only reads input_dir. output_dir must be a separate folder; it can collect several periods, and a
-    period that already has results is never overwritten. period is a month such as 2026-07, or a
-    year such as 2026 where the module allows it.
+    period that already has results is never overwritten. period is written as
+    lumen_status shows under own_data_periods, for example 2026-07, 2026Q3 or 2026.
     """
     m, data, out = _module(module), _allowed(input_dir), _allowed(output_dir)
     _one_at_a_time()
@@ -190,7 +221,7 @@ def lumen_run_close(module: str, input_dir: str, output_dir: str, period: str) -
 def lumen_read_controls(module: str, results_dir: str, period: str = "", include_passed: bool = False) -> dict:
     """Read the control results of a finished close: status, failures first, then alerts, and the totals.
 
-    Use the results_dir that a run returned. period keeps one month (2026-07) or one year (2026).
+    Use the results_dir that a run returned. period keeps one month (2026-07), quarter (2026Q3) or year (2026).
     Passed controls are counted by name; include_passed lists each one.
     """
     return _controls(_module(module), _allowed(results_dir), period, include_passed)

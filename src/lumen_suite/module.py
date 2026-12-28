@@ -11,6 +11,7 @@ import re
 from dataclasses import dataclass, field
 from importlib.metadata import PackageNotFoundError, distribution
 from pathlib import Path
+from typing import Any, Callable
 from urllib.parse import unquote, urlparse
 
 GITHUB_OWNER = "fxcarttanneur"
@@ -49,6 +50,7 @@ class Close:
     period: str                   # regular expression, e.g. r"\d{4}-\d{2}"
     example: str                  # shown when the period does not match, e.g. "2026-07"
     steps: tuple[Step, ...]
+    fresh: bool = False           # the steps also write other periods: only into a folder without results
 
 
 @dataclass(frozen=True)
@@ -67,6 +69,12 @@ class Module:
     close: tuple[Close, ...] = ()  # how to close the user's own data, empty when not supported
     controls: str | None = None   # control files in the output folder, e.g. "*/controls.json"
     totals: tuple[str, ...] = ()  # figures of run_manifest.json that may be shown with the controls
+    # Reads one control file of another format. Returns "period", "status", "locked", "totals" and
+    # "controls", in the terms of controls.py, which checks them. None: the format of Lumen-17.
+    read_pack: Callable[[Path], dict[str, Any]] | None = None
+    # For a commercial module: why the assistant server may not use it now, or None when it may.
+    # Without this check the server refuses a commercial module. The other commands never ask.
+    access: Callable[[str], str | None] | None = None
 
     @property
     def repo_slug(self) -> str:

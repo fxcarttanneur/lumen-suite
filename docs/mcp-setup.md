@@ -90,4 +90,5 @@ There is also a prompt, `draft_close_commentary`, and a page on what the assista
 - **"No folder is open to Lumen"**: `LUMEN_ALLOWED_DIRS` is missing from the configuration.
 - **"The close did not finish"**: the reason is in `suite_close_summary.json` in the output folder. It stays there because it can quote ledger lines.
 - **"already holds results"**: a closed period is never overwritten. Choose another output folder.
+- **The status is "blocked"**: a control failed. The answer names it. Do not use the figures.
 - **The assistant says it has no such tool**: quit and restart it completely, then start a new chat. If that does not help, run `lumen mcp` in a terminal. It should wait without printing anything. Stop it with Ctrl+C.
