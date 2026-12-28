@@ -34,8 +34,21 @@ class Step:
     module: str
     args: tuple[str, ...] = ()
 
-    def argv(self, data: Path, out: Path) -> list[str]:
-        return ["-m", self.module, *(a.format(data=data, out=out) for a in self.args)]
+    def argv(self, data: Path, out: Path, period: str = "") -> list[str]:
+        return ["-m", self.module, *(a.format(data=data, out=out, period=period) for a in self.args)]
+
+
+@dataclass(frozen=True)
+class Close:
+    """How a module closes a data folder that the user filled in, for one form of period.
+
+    The steps read ``{data}``, write ``{out}`` and must never write to ``{data}``. A module without
+    a ``Close`` runs its synthetic case only.
+    """
+
+    period: str                   # regular expression, e.g. r"\d{4}-\d{2}"
+    example: str                  # shown when the period does not match, e.g. "2026-07"
+    steps: tuple[Step, ...]
 
 
 @dataclass(frozen=True)
@@ -51,6 +64,8 @@ class Module:
     pipeline: tuple[Step, ...] = field(default_factory=tuple)
     repo: str | None = None       # GitHub repository slug when it differs from the product name
     tier: str = OPEN              # OPEN or COMMERCIAL
+    close: tuple[Close, ...] = ()  # how to close the user's own data, empty when not supported
+    controls: str | None = None   # control files in the output folder, e.g. "*/controls.json"
 
     @property
     def repo_slug(self) -> str:
