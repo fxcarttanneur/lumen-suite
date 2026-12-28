@@ -1,10 +1,10 @@
 # Use Lumen from an AI assistant
 
-`lumen mcp` lets an assistant such as Claude Desktop or Claude Code run a Lumen-17 close on your computer, read the control results and draft a commentary. It is free, like Lumen-17, and needs no key.
+`lumen mcp` lets an assistant such as Claude, Codex or Gemini CLI run a Lumen-17 close on your computer, read the control results and draft a commentary. It is free, like Lumen-17, and needs no key.
 
 ## What leaves your computer
 
-The calculation runs on your computer and the Lumen server opens no network connection. But **the assistant reads what Lumen returns, so it is sent to the assistant's provider**: the status, controls, totals, and folder and file paths. Lumen does not return ledger lines, posting descriptions or vendor names. If the assistant has other tools that open files, Lumen does not control those.
+The calculation runs on your computer and the Lumen server opens no network connection. But **the assistant reads what Lumen returns, so it is sent to the assistant's provider**, such as Anthropic, OpenAI or Google: the status, controls, totals, and folder and file paths. Lumen does not return ledger lines, posting descriptions or vendor names. If the assistant has other tools that open files, Lumen does not control those.
 
 Check that your company allows this before you use real figures. Lumen is a prototype and has not been run on a real insurer's ledger.
 
@@ -20,7 +20,7 @@ The first start downloads numpy, pandas and mcp from PyPI, so it can take a minu
 
 The same file is listed in the [MCP Registry](https://registry.modelcontextprotocol.io) as `io.github.fxcarttanneur/lumen-suite`. The registry confirms who published an entry. It does not test or approve the software.
 
-The rest of this page is for Claude Code, other assistants, or an installation that you manage yourself. The [test request](#try-it) works for both.
+The rest of this page is for Claude Code, Codex, Gemini CLI, other assistants, or an installation that you manage yourself. The [test request](#try-it) works for both.
 
 ## Install with pip
 
@@ -75,6 +75,31 @@ Then restart Claude Desktop. Closing the window is not enough: on Windows, right
 ```bash
 claude mcp add --env LUMEN_ALLOWED_DIRS=/Users/you/Lumen --transport stdio lumen -- /path/to/lumen mcp
 ```
+
+## Codex
+
+[Install with pip](#install-with-pip), then in a terminal:
+
+```bash
+codex mcp add lumen --env LUMEN_ALLOWED_DIRS=/Users/you/Lumen -- /path/to/lumen mcp
+```
+
+This adds Lumen to `config.toml` in the `.codex` folder of your user folder. Codex stops a tool after 60 seconds by default. Closing a whole year can take longer on a slow computer, so add these two lines under `[mcp_servers.lumen]` in that file:
+
+```toml
+startup_timeout_sec = 60
+tool_timeout_sec = 600
+```
+
+## Gemini CLI
+
+[Install with pip](#install-with-pip), then in a terminal:
+
+```bash
+gemini mcp add -s user -e LUMEN_ALLOWED_DIRS=/Users/you/Lumen lumen /path/to/lumen mcp
+```
+
+`gemini mcp list` should show Lumen as connected. If it says "Disabled", Gemini does not trust the current folder yet: start `gemini` there and trust the folder. Leave out `--trust`, so that Gemini asks you before each Lumen tool runs.
 
 ## Try it
 
