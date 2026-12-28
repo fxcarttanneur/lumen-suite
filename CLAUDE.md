@@ -4,7 +4,7 @@
 - **Free edition only:** `lumen-suite` is a lightweight orchestrator, unified CLI (`lumen`) and release bundler. This public repository runs `Lumen-17` (IFRS 17 GL expense attribution and two-stage step-down, `B65–B66`) and nothing else by itself.
 - **Commercial part:** the private repository `lumen-suite-pro` registers the six commercial modules (`Lumen-CSM`, `Lumen-AoM`, `Lumen-Life-Bridge`, `Lumen-PC-Bridge`, `Lumen-RI`, `Lumen-PAA`) through the `lumen_suite.modules` entry point group. It also holds the CI across all modules and the close KPIs.
 - **This repository, its CI logs, artifacts and releases are public:** never add a commercial module to `dependencies` or to `registry.py`, clone one in CI, link to a sales page, or bundle one into a release.
-- **Zero Code Duplication:** do **not** copy actuarial formulas, datasets or valuation engines into `lumen-suite`. Install Lumen-17 through the Git dependency in `pyproject.toml` and call its public entry points.
+- **Zero Code Duplication:** do **not** copy actuarial formulas, datasets or valuation engines into `lumen-suite`. Install Lumen-17 through the Git dependency in `pyproject.toml` and call its public entry points. `scripts/build_mcpb.py` copies Lumen-17 into the release bundle when it is built, from the commit it names. That copy is never committed here.
 - **Strict Domain Separation:** a package belongs to one domain: Life, P&C or Group. A Group module reads the results of the others and shares no package with them. `registry.integrity_errors` checks this for extensions too.
 
 ## 2. Repository Structure
@@ -25,7 +25,10 @@ lumen-suite/
 ├── tests/
 │   ├── test_cli.py                # Pytest suite verifying CLI commands, registry integrity & error handling
 │   ├── test_own_data.py           # Closing own data, protection of the data folder, control reader
-│   └── test_mcp_server.py         # The assistant server, also over the real protocol
+│   ├── test_mcp_server.py         # The assistant server, also over the real protocol
+│   └── smoke_bundle.py            # Starts the built bundle with uv, as an assistant app does
+├── scripts/build_mcpb.py          # Builds the .mcpb bundle and its MCP Registry entry; also the Claude plugin's server
+├── mcpb/                          # Manifest, registry entry, start file and locked packages of the bundle
 ├── docs/mcp-setup.md              # Set-up guide for `lumen mcp`
 ├── CLAUDE.md
 ├── pyproject.toml

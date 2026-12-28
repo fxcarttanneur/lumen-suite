@@ -1,0 +1,41 @@
+{
+  "manifest_version": "0.4",
+  "name": "lumen-suite",
+  "display_name": "Lumen Suite",
+  "version": "0.0.0",
+  "description": "Run an IFRS 17 expense close on your own computer and read its control results.",
+  "long_description": "Lumen Suite runs the free Lumen-17 close: it splits an insurer's expenses into attributable and non-attributable cost (IFRS 17.B65-B66), allocates them to groups of contracts and checks every step. Try it on a built-in synthetic insurer, or close your own data folder, which is only read.\n\nThe calculation runs on your computer and the server opens no network connection. The assistant reads what the tools return, so the status, control results, totals and file paths are sent to the assistant's provider. Ledger lines, posting descriptions and vendor names are not returned.\n\nPrototype, tested on synthetic data only. It is not accounting, actuarial or audit advice. The first start downloads the Python packages numpy, pandas and mcp from PyPI.",
+  "author": { "name": "Lumen Actuarial", "email": "lumeninsuranceconsulting@outlook.com", "url": "https://github.com/fxcarttanneur" },
+  "repository": { "type": "git", "url": "https://github.com/fxcarttanneur/lumen-suite.git" },
+  "homepage": "https://github.com/fxcarttanneur/lumen-suite",
+  "documentation": "https://github.com/fxcarttanneur/lumen-suite/blob/main/docs/mcp-setup.md",
+  "support": "https://github.com/fxcarttanneur/lumen-suite/issues",
+  "icon": "icon.png",
+  "license": "MIT",
+  "keywords": ["ifrs-17", "insurance", "actuarial", "expense-allocation", "financial-close"],
+  "server": {
+    "type": "uv",
+    "entry_point": "main.py",
+    "mcp_config": {
+      "command": "uv",
+      "args": ["run", "--frozen", "--directory", "${__dirname}", "main.py"],
+      "env": { "LUMEN_ALLOWED_DIRS": "${user_config.folder}" }
+    }
+  },
+  "user_config": {
+    "folder": {
+      "type": "directory",
+      "title": "Lumen folder",
+      "description": "The only folder that Lumen may open. Put your data folder in it. Results are written here too.",
+      "required": true
+    }
+  },
+  "tools": [
+    { "name": "lumen_status", "description": "Shows the version, the modules and the open folder" },
+    { "name": "lumen_run_demo", "description": "Runs the close of a synthetic insurer" },
+    { "name": "lumen_run_close", "description": "Closes one period from your data folder, which is only read" },
+    { "name": "lumen_read_controls", "description": "Reads the status, failures, alerts and totals of a finished close" }
+  ],
+  "prompts_generated": true,
+  "compatibility": { "platforms": ["darwin", "win32", "linux"], "runtimes": { "python": ">=3.11" } }
+}

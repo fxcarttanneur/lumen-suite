@@ -97,3 +97,49 @@ jobs:
         with:
           files: dist/lumen-suite-v${{ steps.version.outputs.version }}-community.zip
           generate_release_notes: true
+
+  # The server for AI assistants: an installable bundle on the same release, and its entry in the
+  # official MCP Registry. A version in the registry cannot be changed afterwards.
+  mcp:
+    needs: bundle
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write   # signs in to the registry as this repository, so no secret is stored
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install uv and the registry's publisher
+        run: |
+          pip install uv==0.11.32 "mcp>=2.4,<3"
+          curl -fsSLo publisher.tar.gz https://github.com/modelcontextprotocol/registry/releases/download/v1.8.46/mcp-publisher_linux_amd64.tar.gz
+          echo "545bee2f878d50c13eab426768d32d19c758e16be71a66a16ff26f5cc04c7508  publisher.tar.gz" | sha256sum --check
+          tar xzf publisher.tar.gz mcp-publisher
+      - name: Build, start and check the bundle
+        run: |
+          python scripts/build_mcpb.py
+          python tests/smoke_bundle.py dist/lumen-suite-mcp-*.mcpb
+          ./mcp-publisher validate dist/server.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lumen-suite-mcp
+          path: |
+            dist/*.mcpb
+            dist/server.json
+      - name: The tag must be the version of the package
+        if: github.ref_type == 'tag'
+        run: test "${GITHUB_REF_NAME#v}" = "$(jq -r .version dist/server.json)"
+      - name: Attach to GitHub Release
+        if: github.ref_type == 'tag'
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/lumen-suite-mcp-*.mcpb
+      - name: Check the public download, then publish to the MCP Registry
+        if: github.ref_type == 'tag'
+        run: |
+          curl -fsSL --retry 5 --retry-all-errors -o download.mcpb "$(jq -r '.packages[0].identifier' dist/server.json)"
+          echo "$(jq -r '.packages[0].fileSha256' dist/server.json)  download.mcpb" | sha256sum --check
+          ./mcp-publisher login github-oidc
+          ./mcp-publisher publish dist/server.json

@@ -148,7 +148,8 @@ turns skipped modules into a failure, which is what a full production close shou
 ### `lumen mcp`
 
 Lets an AI assistant such as Claude run a Lumen-17 close on your computer and read its control results.
-It is free and needs the `mcp` extra. [Set-up guide](docs/mcp-setup.md), including what the assistant's
+It is free. In Claude Desktop you can install it from one file, without Python; otherwise it needs the `mcp`
+extra. [Set-up guide](docs/mcp-setup.md), including what the assistant's
 provider receives.
 
 ### `lumen verify`
@@ -205,6 +206,10 @@ touching the code. Chapter 7, "Make it your own", of the
 documentation with Pandoc, builds the zip with `lumen bundle-docs`, and attaches
 `lumen-suite-vX.Y.Z-community.zip` to the GitHub Release. It never clones a commercial
 module, because release files are public.
+
+On a tag it then builds `lumen-suite-mcp-X.Y.Z.mcpb`, the installable server for AI assistants, with
+`scripts/build_mcpb.py`, attaches it to the same release and publishes its entry to the MCP Registry.
+A registry version is permanent, so the tag must match the version in `pyproject.toml`.
 
 ## Development
 

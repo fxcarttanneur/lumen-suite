@@ -40,6 +40,29 @@ jobs:
           pip install "mcp>=2.4,<3"
           pytest -v tests/test_mcp_server.py
 
+  # The bundle for the MCP Registry, started with uv as an assistant app does.
+  bundle:
+    name: Assistant bundle (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install uv==0.11.32 "mcp>=2.4,<3"
+      - name: The lock matches the list of packages
+        run: cd mcpb && uv lock --check
+      - run: python scripts/build_mcpb.py
+      - run: npx --yes @anthropic-ai/mcpb@2.1.2 validate dist/mcpb/manifest.json
+      - run: python tests/smoke_bundle.py dist/lumen-suite-mcp-*.mcpb
+
   # The free edition end to end, as a public user gets it: Lumen-17 is cloned and installed
   # editable, so `--verify` also finds and runs its pytest control gates.
   community:
