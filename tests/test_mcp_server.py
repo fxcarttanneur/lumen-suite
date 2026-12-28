@@ -109,6 +109,31 @@ def test_commercial_and_unknown_modules_are_refused(module, tmp_path, monkeypatc
         mcp_server.lumen_read_controls("nope", str(tmp_path))
 
 
+def test_an_extension_decides_about_its_commercial_module(module, ledger, tmp_path, monkeypatch):
+    def use(access):
+        monkeypatch.setattr(registry, "MODULES", (replace(module, tier=registry.COMMERCIAL, access=access),))
+        return mcp_server.lumen_run_close("fake", str(ledger), str(tmp_path / "out"), "2026-07")
+
+    def broken(key):
+        raise RuntimeError("secret")
+
+    with pytest.raises(ToolError, match="no key for fake"):
+        use(lambda key: f"no key for {key}")
+    with pytest.raises(ToolError, match="access check failed") as exc:
+        use(broken)
+    assert "secret" not in str(exc.value) and not (tmp_path / "out").exists()
+    assert use(lambda key: None)["status"] == "clean"
+
+
+def test_a_program_that_stops_on_a_failed_control_still_reports_it(module, ledger, tmp_path):
+    close = tmp_path / "site" / "fakeown" / "close.py"
+    close.write_text(close.read_text() + "sys.exit(1 if status == 'fail' else 0)\n")
+    (ledger / "ledger.csv").write_text("fail")
+    report = mcp_server.lumen_run_close("fake", str(ledger), str(tmp_path / "out"), "2026-07")
+    assert (report["run"], report["status"]) == ("failed", "blocked")
+    assert [c["control"] for c in report["controls"]] == ["C2"]
+
+
 def test_one_close_at_a_time_and_a_slow_one_is_stopped(module, ledger, tmp_path, monkeypatch):
     slow = tmp_path / "site" / "fakeown" / "close.py"
     slow.write_text("import time\ntime.sleep(60)\n")

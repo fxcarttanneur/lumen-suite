@@ -213,3 +213,54 @@ def test_controls_command(capsys, module, tmp_path):
     write_pack(tmp_path / "2026-01", "clean", ("fail",))
     code, text, _ = run(capsys, "controls", "fake", "--out", tmp_path, "--json")
     assert code == cli.EXIT_FAILED and json.loads(text)["status"] == "blocked"
+
+
+# --- what an extension can add ----------------------------------------------------------------------
+
+def other_format(path):
+    pack = json.loads(path.read_text(encoding="utf-8"))
+    return {"period": pack["year"], "status": pack["state"], "locked": False, "totals": {"n": 1},
+            "controls": [{"control": c, "status": s} for c, s in pack["checks"].items()]}
+
+
+@pytest.fixture
+def other(module):
+    return replace(module, controls="audit.json", read_pack=other_format)
+
+
+def audit(out, **content) -> None:
+    out.mkdir(exist_ok=True)
+    (out / "audit.json").write_text(json.dumps({"year": "2026", "state": "clean", "checks": {"A": "pass"}, **content}))
+
+
+def test_another_format_is_read_and_its_period_checked(other, tmp_path):
+    audit(tmp_path / "out")
+    report = controls.read_controls(other, tmp_path / "out", "2026")
+    assert (report["status"], report["periods"][0]["period"], report["periods"][0]["totals"]) == ("clean", "2026", {"n": 1})
+    with pytest.raises(controls.ControlsError, match="no control results for 2025"):
+        controls.read_controls(other, tmp_path / "out", "2025")
+
+
+@pytest.mark.parametrize("content", [{"checks": {"A": "PASSED"}}, {"checks": {}}, {"state": "fine"}, {"year": ""},
+                                     {"checks": None}])
+def test_another_format_gets_the_same_checks(other, tmp_path, content):
+    audit(tmp_path / "out", **content)
+    with pytest.raises(controls.ControlsError):
+        controls.read_controls(other, tmp_path / "out")
+
+
+def test_a_failed_control_blocks_whatever_the_reader_says(other, tmp_path):
+    audit(tmp_path / "out", checks={"A": "fail"})
+    assert controls.read_controls(other, tmp_path / "out")["status"] == "blocked"
+
+
+def test_a_close_that_writes_several_periods_needs_an_empty_folder(module, ledger, tmp_path):
+    m = replace(module, close=(replace(module.close[0], fresh=True),))
+    assert orchestrator.close_own_data(m, ledger, "2026-07", tmp_path / "out").status == "passed"
+    with pytest.raises(orchestrator.InputError, match="several periods"):
+        orchestrator.close_own_data(m, ledger, "2026-08", tmp_path / "out")
+
+
+def test_a_year_covers_its_months_and_quarters():
+    assert all(controls.covers("2026", name) for name in ("2026", "2026-07", "2026Q3"))
+    assert not any(controls.covers(*pair) for pair in (("2026", "20267"), ("2026Q3", "2026Q4"), ("2026-0", "2026-07")))

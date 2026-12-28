@@ -130,7 +130,7 @@ are the gate. The run writes `suite_close_summary.json`:
 ```json
 {
   "suite": "lumen-suite",
-  "suite_version": "0.5.0",
+  "suite_version": "0.6.0",
   "generated_at": "2026-12-18T18:30:00+00:00",
   "verify": true,
   "overall_status": "passed",
@@ -241,6 +241,11 @@ A separate package can add modules without a change here. It provides a tuple of
 [project.entry-points."lumen_suite.modules"]
 my-modules = "my_package.modules:MODULES"
 ```
+
+A module can also declare `close`, the steps that close a user's own data, and `controls`, where its
+control results are. `read_pack` reads a control format other than that of Lumen-17; lumen-suite still
+refuses an unknown status. The assistant server leaves a commercial module out, unless the module has an
+`access` check and that check allows it. The free edition has no such check and needs no key.
 
 ## Licence
 
