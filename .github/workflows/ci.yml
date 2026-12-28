@@ -35,6 +35,10 @@ jobs:
       - run: lumen status
       - run: lumen verify
       - run: pytest -v
+      - name: The assistant server, with its extra
+        run: |
+          pip install "mcp>=2.4,<3"
+          pytest -v tests/test_mcp_server.py
 
   # The free edition end to end, as a public user gets it: Lumen-17 is cloned and installed
   # editable, so `--verify` also finds and runs its pytest control gates.
@@ -67,6 +71,10 @@ jobs:
           lumen run life-expenses --data own-data --period 2026-07 --out own-results
           sha256sum --check --quiet before.txt
           lumen controls life-expenses --out own-results --json
+      - name: The assistant server on Lumen-17
+        run: |
+          pip install "mcp>=2.4,<3"
+          pytest -v lumen-suite/tests/test_mcp_server.py
       - name: Upload close summary and audit packs
         if: always()
         uses: actions/upload-artifact@v4
