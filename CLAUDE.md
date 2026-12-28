@@ -18,25 +18,29 @@ lumen-suite/
 │   ├── __init__.py
 │   ├── module.py                  # Module and Step: metadata, URLs, install hints
 │   ├── registry.py                # Modules of the free edition, extension loading, integrity checks
-│   ├── cli.py                     # Unified `lumen` CLI (run, status, controls, bundle-docs, verify)
+│   ├── cli.py                     # Unified `lumen` CLI (run, status, controls, mcp, bundle-docs, verify)
 │   ├── controls.py                # Reads the control results of a close, computes nothing
+│   ├── mcp_server.py              # `lumen mcp`: local server for AI assistants, optional `mcp` extra
 │   └── orchestrator.py            # Sequential runner + master close summary report
 ├── tests/
 │   ├── test_cli.py                # Pytest suite verifying CLI commands, registry integrity & error handling
-│   └── test_own_data.py           # Closing own data, protection of the data folder, control reader
+│   ├── test_own_data.py           # Closing own data, protection of the data folder, control reader
+│   └── test_mcp_server.py         # The assistant server, also over the real protocol
+├── docs/mcp-setup.md              # Set-up guide for `lumen mcp`
 ├── CLAUDE.md
 ├── pyproject.toml
 └── README.md
 ```
 
 ## 3. Technical & CLI Specifications
-- **Stack:** Python 3.11+, standard library (`argparse`, `subprocess`, `importlib.metadata`, `zipfile`, `json`, `pathlib`) for zero extra overhead, plus `pytest` for dev testing.
+- **Stack:** Python 3.11+, standard library (`argparse`, `subprocess`, `importlib.metadata`, `zipfile`, `json`, `pathlib`) for zero extra overhead, plus `pytest` for dev testing. The `mcp` package is an optional extra, imported by `mcp_server.py` only.
 - **Graceful Optional Handling:** If a user installs `lumen-suite` with `--no-deps` or does not have Lumen-17 installed, `lumen status` and `lumen run <module>` must report clear, actionable installation instructions rather than raw tracebacks.
 - **Required CLI Commands (`lumen`):**
   - `lumen status` — Lists the modules, installed versions, domain scope, and edition.
   - `lumen run life-expenses` — Executes `Lumen-17` pipeline.
   - `lumen run life-expenses --data DIR --period 2026-07 --out DIR` — Closes the user's own data. Never writes to the data folder.
   - `lumen controls life-expenses` — Shows the control results of a close.
+  - `lumen mcp` — Serves an AI assistant on this computer. Free, no key. It returns control results and totals, never ledger lines, descriptions, vendors or program output, and it refuses commercial modules.
   - `lumen run all --verify` — Runs all installed pipelines in sequence, executes their `pytest` control gates, and writes a unified `suite_close_summary.json`.
 - **GitHub Actions Release Bundler (`.github/workflows/bundle_release.yml`):**
   - Triggered on version tags (`v*`) or `workflow_dispatch`.

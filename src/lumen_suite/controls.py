@@ -45,7 +45,7 @@ def _load(path: Path, kind: type):
     return content
 
 
-def _read_pack(period: str, path: Path) -> tuple[dict, list[dict]]:
+def _read_pack(module: Module, period: str, path: Path) -> tuple[dict, list[dict]]:
     final = path.parent / "final"
     locked = (final / "lock_manifest.json").is_file()
     if locked:
@@ -72,7 +72,8 @@ def _read_pack(period: str, path: Path) -> tuple[dict, list[dict]]:
         status = BLOCKED
     elif status == CLEAN and any(r["status"] == ALERT for r in rows):
         status = NEEDS_REVIEW
-    return {"period": period, "status": status, "locked": locked, "source": str(path)}, rows
+    return {"period": period, "status": status, "locked": locked,
+            "totals": {k: manifest[k] for k in module.totals if k in manifest}, "source": str(path)}, rows
 
 
 def read_controls(module: Module, out: Path | str, period: str | None = None) -> dict:
@@ -90,7 +91,7 @@ def read_controls(module: Module, out: Path | str, period: str | None = None) ->
         raise ControlsError(f"no control results{f' for {period}' if period else ''} in {out}")
     periods, rows = [], []
     for name, path in packs:
-        pack, controls = _read_pack(name, path)
+        pack, controls = _read_pack(module, name, path)
         periods.append(pack)
         rows += controls
     rows.sort(key=lambda r: _ORDER.index(r["status"]))  # stable: periods stay in order

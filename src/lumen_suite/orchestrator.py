@@ -33,6 +33,7 @@ SKIPPED = "skipped"
 
 SYNTHETIC = "synthetic"
 OWN = "own"
+TIMED_OUT = -1  # return code of a step that ran out of time
 MARKER = ".lumen-synthetic.json"  # hashes of the synthetic files, so that a later run knows its own
 _OS_FILES = {".DS_Store", "Thumbs.db", "desktop.ini", MARKER}
 
@@ -92,6 +93,21 @@ def _foreign_files(data: Path) -> list[str]:
     return [name for name, sha in now.items() if known.get(name) != sha]
 
 
+def _is_synthetic(data: Path) -> bool:
+    return (data / MARKER).is_file() and not _foreign_files(data)
+
+
+def data_label(out: Path) -> str:
+    """Whether the results in ``out`` come from synthetic data or the user's own, or "unknown"."""
+    if (out.parent / "data" / MARKER).is_file():
+        return SYNTHETIC
+    try:
+        labels = {m["data"] for m in json.loads((out / SUMMARY_FILENAME).read_text(encoding="utf-8"))["modules"]}
+    except (OSError, ValueError, KeyError, TypeError):
+        return "unknown"
+    return labels.pop() if len(labels) == 1 else "unknown"
+
+
 def _child_env() -> dict[str, str]:
     env = dict(os.environ)
     env.setdefault("PYTHONIOENCODING", "utf-8")
@@ -99,13 +115,20 @@ def _child_env() -> dict[str, str]:
     return env
 
 
-def _run(label: str, argv: list[str], cwd: Path, echo: Echo, tail_lines: int = 20) -> StepResult:
+def _run(label: str, argv: list[str], cwd: Path, echo: Echo, tail_lines: int = 20,
+         timeout: float | None = None) -> StepResult:
     cmd = [sys.executable, *argv]
     echo(f"  -> {label}: python {' '.join(argv)}")
     start = time.perf_counter()
-    proc = subprocess.run(
-        cmd, cwd=cwd, env=_child_env(), stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8", errors="replace"
-    )
+    try:
+        proc = subprocess.run(
+            cmd, cwd=cwd, env=_child_env(), stdin=subprocess.DEVNULL, capture_output=True, text=True,
+            encoding="utf-8", errors="replace", timeout=timeout,
+        )
+    except subprocess.TimeoutExpired:  # the child has been stopped
+        message = f"stopped after {timeout:g} seconds"
+        echo(f"     {message}")
+        return StepResult(label, cmd, TIMED_OUT, round(time.perf_counter() - start, 3), message)
     seconds = time.perf_counter() - start
     combined = (proc.stdout or "") + (proc.stderr or "")
     lines = combined.rstrip().splitlines()
@@ -126,18 +149,20 @@ def _verify(module: Module, cwd: Path, echo: Echo) -> StepResult | None:
 
 
 def _run_steps(steps: Iterable[Step], result: ModuleResult, data: Path, out: Path, cwd: Path, echo: Echo,
-               period: str = "") -> None:
+               period: str = "", timeout: float | None = None) -> None:
     result.status = PASSED
     for step in steps:
-        sr = _run(step.label, step.argv(data, out, period), cwd, echo)
+        sr = _run(step.label, step.argv(data, out, period), cwd, echo, timeout=timeout)
         result.steps.append(sr)
         if not sr.ok:
             result.status = FAILED
-            result.message = f"step '{step.label}' exited with code {sr.returncode}"
+            result.message = (f"step '{step.label}' " + (sr.output_tail if sr.returncode == TIMED_OUT
+                                                         else f"exited with code {sr.returncode}"))
             break
 
 
-def close_own_data(module: Module, data: Path | str, period: str, out: Path | str, echo: Echo = print) -> ModuleResult:
+def close_own_data(module: Module, data: Path | str, period: str, out: Path | str, echo: Echo = print,
+                   timeout: float | None = None) -> ModuleResult:
     """Close ``period`` from a data folder that the user filled in. No synthetic data is generated.
 
     Raises ``InputError`` before anything runs or is written when the request is not safe: folders
@@ -156,18 +181,20 @@ def close_own_data(module: Module, data: Path | str, period: str, out: Path | st
         raise InputError(f"{out} is not a folder")
     if data == out or data in out.parents or out in data.parents:
         raise InputError("the data folder and the output folder must be separate, and neither inside the other")
+    if (out.parent / "data" / MARKER).is_file():
+        raise InputError(f"{out} belongs to a synthetic run. Choose another output folder")
     closed = [name for name, _ in find_packs(module, out) if name == period or name.startswith(f"{period}-")]
     if closed:
         raise InputError(f"{out} already holds results for {', '.join(closed)}. Results are never overwritten: "
                          "choose another --out, or move the old results away")
 
     result = ModuleResult(module.key, module.name, module.domain, FAILED, module.installed_version(), module.doi,
-                          workdir=str(out), data=OWN, period=period)
+                          workdir=str(out), data=SYNTHETIC if _is_synthetic(data) else OWN, period=period)
     out.mkdir(parents=True, exist_ok=True)
     echo(f"[{module.key}] {module.name} {result.version} on {data}, period {period}")
     start = time.perf_counter()
     before = _hashes(data)
-    _run_steps(match.steps, result, data, out, out, echo, period)
+    _run_steps(match.steps, result, data, out, out, echo, period, timeout)
     if _hashes(data) != before:
         result.status = FAILED
         result.message = "the data folder changed during the run, so the results cannot be relied on"
@@ -176,7 +203,8 @@ def close_own_data(module: Module, data: Path | str, period: str, out: Path | st
     return result
 
 
-def run_module(module: Module, workdir: Path, verify: bool = False, echo: Echo = print) -> ModuleResult:
+def run_module(module: Module, workdir: Path, verify: bool = False, echo: Echo = print,
+               timeout: float | None = None) -> ModuleResult:
     version = module.installed_version()
     result = ModuleResult(module.key, module.name, module.domain, SKIPPED, version, module.doi)
     if version is None:
@@ -203,7 +231,7 @@ def run_module(module: Module, workdir: Path, verify: bool = False, echo: Echo =
     echo(f"[{module.key}] {module.name} {version} ({module.domain}: {module.scope})")
     start = time.perf_counter()
     try:
-        _run_steps(module.pipeline, result, data, out, mdir, echo)
+        _run_steps(module.pipeline, result, data, out, mdir, echo, timeout=timeout)
     finally:
         (data / MARKER).write_text(json.dumps(_hashes(data), indent=2), encoding="utf-8")
     if verify and result.status == PASSED:

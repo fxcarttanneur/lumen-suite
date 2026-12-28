@@ -4,6 +4,7 @@
     lumen run {life-expenses,all} [--verify] [--workdir DIR] [--summary FILE]
     lumen run life-expenses --data DIR --period 2026-07 --out DIR
     lumen controls life-expenses [--out DIR] [--period 2026-07] [--json]
+    lumen mcp
     lumen verify
     lumen bundle-docs --sources DIR [--rendered DIR] [--out DIR] [--version X.Y.Z]
 
@@ -21,6 +22,7 @@ from lumen_suite import __version__, controls, orchestrator, registry
 
 EXIT_OK, EXIT_FAILED, EXIT_USAGE = 0, 1, 2
 DEFAULT_WORKDIR = "lumen_runs"
+MCP_INSTALL = f'pip install "lumen-suite[mcp] @ git+{registry.GITHUB_BASE}/lumen-suite.git"'
 
 
 def _status_rows() -> list[dict]:
@@ -157,6 +159,19 @@ def cmd_run(args: argparse.Namespace) -> int:
     return EXIT_OK
 
 
+def cmd_mcp(args: argparse.Namespace) -> int:
+    """Serve an AI assistant over stdin and stdout. Nothing else may be printed to stdout."""
+    try:
+        from lumen_suite import mcp_server
+    except ModuleNotFoundError as exc:
+        if (exc.name or "").split(".")[0] != "mcp":
+            raise
+        print(f"The assistant server needs the 'mcp' extra. How to get it:\n  {MCP_INSTALL}", file=sys.stderr)
+        return EXIT_USAGE
+    mcp_server.serve()
+    return EXIT_OK
+
+
 def cmd_verify(args: argparse.Namespace) -> int:
     """Check the registry and that every installed module is importable with its entry points."""
     import importlib.util
@@ -237,6 +252,9 @@ def build_parser() -> argparse.ArgumentParser:
     c.add_argument("--period", default=None, help="only this period, e.g. 2026-07 or 2026")
     c.add_argument("--json", action="store_true", help="print machine-readable JSON")
     c.set_defaults(func=cmd_controls)
+
+    a = sub.add_parser("mcp", help="serve an AI assistant on this computer (see docs/mcp-setup.md)")
+    a.set_defaults(func=cmd_mcp)
 
     v = sub.add_parser("verify", help="check registry integrity and installed modules' entry points")
     v.add_argument("--strict", action="store_true", help="fail if any module is not installed")

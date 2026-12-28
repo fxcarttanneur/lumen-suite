@@ -66,6 +66,7 @@ class Module:
     tier: str = OPEN              # OPEN or COMMERCIAL
     close: tuple[Close, ...] = ()  # how to close the user's own data, empty when not supported
     controls: str | None = None   # control files in the output folder, e.g. "*/controls.json"
+    totals: tuple[str, ...] = ()  # figures of run_manifest.json that may be shown with the controls
 
     @property
     def repo_slug(self) -> str:

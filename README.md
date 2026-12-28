@@ -61,6 +61,7 @@ lumen status [--json]
 lumen run {life-expenses,all} [--verify] [--workdir DIR] [--summary FILE] [--strict]
 lumen run life-expenses --data DIR --period 2026-07 --out DIR
 lumen controls life-expenses [--out DIR] [--period 2026-07] [--json]
+lumen mcp
 lumen verify [--strict]
 lumen bundle-docs --sources DIR [--rendered DIR] [--out DIR] [--version X.Y.Z]
 lumen --version
@@ -143,6 +144,12 @@ are the gate. The run writes `suite_close_summary.json`:
 
 Each step records its command, exit code, duration and the last lines of its output. `--strict`
 turns skipped modules into a failure, which is what a full production close should use.
+
+### `lumen mcp`
+
+Lets an AI assistant such as Claude run a Lumen-17 close on your computer and read its control results.
+It is free and needs the `mcp` extra. [Set-up guide](docs/mcp-setup.md), including what the assistant's
+provider receives.
 
 ### `lumen verify`
 

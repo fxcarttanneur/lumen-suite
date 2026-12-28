@@ -40,6 +40,7 @@ CORE_MODULES: tuple[Module, ...] = (
                   (Step("twelve monthly closes", "lumen17.pipeline", ("--data", "{data}", "--year", "{period}", "--out", "{out}")),)),
         ),
         controls="*/controls.json",
+        totals=("gl_total", "bucket_totals", "n_postings", "n_exceptions", "exceptions_amount"),
     ),
 )
 
