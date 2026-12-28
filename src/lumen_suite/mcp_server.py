@@ -8,6 +8,7 @@ results and totals, and never ledger lines, posting descriptions, vendor names o
 
 from __future__ import annotations
 
+import json
 import os
 import sys
 import threading
@@ -22,6 +23,7 @@ from lumen_suite import __version__, controls, orchestrator, registry
 
 ALLOWED_DIRS = "LUMEN_ALLOWED_DIRS"
 DEMO_FOLDER = "lumen-demo"
+NO_AI, ASSISTANT = "LUMEN_NO_AI", "LUMEN_ASSISTANT"  # strict mode, and the mark that an assistant started a program
 TIMEOUT_SECONDS = 600  # for one step of a module
 
 READS = ToolAnnotations(read_only_hint=True, open_world_hint=False)
@@ -48,6 +50,9 @@ have other tools that can open files; Lumen does not control those.
 
 **What Lumen can open.** Only folders inside those listed in `{ALLOWED_DIRS}`. An input folder is never
 written to, and the results of a closed period are never overwritten.
+
+**Strict mode.** With `{NO_AI}=1`, or `"no_ai": true` in the `policy.json` of a close, these tools refuse
+to run or read it.
 
 **What stays with a person.** Every open item, every approval, the sign-off, and the check of any text
 that the assistant drafts.
@@ -122,7 +127,26 @@ def _module(key: str) -> registry.Module:
     return module
 
 
+def _refuse_in_strict_mode(folder: Path | None = None) -> None:
+    """Strict mode means that no AI takes part: ``LUMEN_NO_AI=1``, or ``no_ai`` in the set-up or the record of a close.
+
+    One strict close in a results folder closes the whole folder to the assistant.
+    """
+    on = os.environ.get(NO_AI, "").strip().lower() not in ("", "0", "false", "no", "off")
+    names = ("policy.json", "run_manifest.json", "audit_pack.json")
+    for path in (p for name in names for p in (folder.rglob(name) if folder and not on else ())):
+        try:
+            content = json.loads(path.read_text(encoding="utf-8-sig"))
+        except (OSError, ValueError):
+            continue  # the module reports a file that it cannot read
+        on = on or (isinstance(content, dict) and content.get("no_ai", False) is not False)
+    if on:
+        raise ToolError("Strict mode is on, so an AI assistant may not run or read this close. "
+                        "A person can run the same close with the lumen command in a terminal.")
+
+
 def _controls(module: registry.Module, out: Path, period: str | None, include_passed: bool) -> dict:
+    _refuse_in_strict_mode(out)
     try:
         report = controls.read_controls(module, out, period or None)
     except controls.ControlsError as exc:
@@ -190,6 +214,7 @@ def lumen_run_demo(module: str, output_dir: str) -> dict:
     belong to an invented insurer.
     """
     m, workdir = _module(module), _allowed(output_dir) / DEMO_FOLDER
+    _refuse_in_strict_mode()
     _one_at_a_time()
     try:
         result = orchestrator.run_module(m, workdir, echo=_log, timeout=TIMEOUT_SECONDS)
@@ -207,6 +232,7 @@ def lumen_run_close(module: str, input_dir: str, output_dir: str, period: str) -
     lumen_status shows under own_data_periods, for example 2026-07, 2026Q3 or 2026.
     """
     m, data, out = _module(module), _allowed(input_dir), _allowed(output_dir)
+    _refuse_in_strict_mode(data)
     _one_at_a_time()
     try:
         result = orchestrator.close_own_data(m, data, period, out, echo=_log, timeout=TIMEOUT_SECONDS)
@@ -248,4 +274,5 @@ def build() -> MCPServer:
 
 
 def serve() -> None:
+    os.environ[ASSISTANT] = "1"  # the programs it starts see it, and refuse in strict mode
     build().run("stdio")
