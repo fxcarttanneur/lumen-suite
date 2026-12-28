@@ -13,7 +13,7 @@ import re
 from importlib.metadata import entry_points
 
 from lumen_suite.module import (  # noqa: F401  (re-exported)
-    COMMERCIAL, DOMAINS, GITHUB_BASE, GITHUB_OWNER, GROUP, LIFE, OPEN, PC, TIERS, Module, Step,
+    COMMERCIAL, DOMAINS, GITHUB_BASE, GITHUB_OWNER, GROUP, LIFE, OPEN, PC, TIERS, Close, Module, Step,
 )
 
 EXTENSION_GROUP = "lumen_suite.modules"
@@ -33,6 +33,13 @@ CORE_MODULES: tuple[Module, ...] = (
             Step("monthly close FY2026", "lumen17.pipeline", ("--data", "{data}", "--year", "2026", "--out", "{out}")),
         ),
         repo="lumen-17-ifrs17-expenses",
+        close=(
+            Close(r"\d{4}-\d{2}", "2026-07",
+                  (Step("monthly close", "lumen17.pipeline", ("--data", "{data}", "--month", "{period}", "--out", "{out}")),)),
+            Close(r"\d{4}", "2026",
+                  (Step("twelve monthly closes", "lumen17.pipeline", ("--data", "{data}", "--year", "{period}", "--out", "{out}")),)),
+        ),
+        controls="*/controls.json",
     ),
 )
 
@@ -81,7 +88,7 @@ def integrity_errors(modules: tuple[Module, ...] = MODULES) -> list[str]:
             errors.append(f"{m.key}: tier {m.tier!r} is not one of {TIERS}")
         if not m.pipeline:
             errors.append(f"{m.key}: pipeline has no steps")
-        for step in m.pipeline:
+        for step in (*m.pipeline, *(s for c in m.close for s in c.steps)):
             top = step.module.split(".")[0]
             if top != m.import_name:
                 errors.append(f"{m.key}: step {step.module!r} calls outside its own package {m.import_name!r}")

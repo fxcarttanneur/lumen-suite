@@ -60,6 +60,13 @@ jobs:
       - run: lumen verify
       - name: Run the pipeline with control gates
         run: lumen run life-expenses --verify --workdir runs
+      - name: Close a data folder without the synthetic data step
+        run: |
+          python -m lumen17.data_generator --year 2026 --seed 5 --out own-data
+          sha256sum own-data/* > before.txt
+          lumen run life-expenses --data own-data --period 2026-07 --out own-results
+          sha256sum --check --quiet before.txt
+          lumen controls life-expenses --out own-results --json
       - name: Upload close summary and audit packs
         if: always()
         uses: actions/upload-artifact@v4

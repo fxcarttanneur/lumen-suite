@@ -18,10 +18,12 @@ lumen-suite/
 │   ├── __init__.py
 │   ├── module.py                  # Module and Step: metadata, URLs, install hints
 │   ├── registry.py                # Modules of the free edition, extension loading, integrity checks
-│   ├── cli.py                     # Unified `lumen` CLI (run, status, bundle-docs, verify)
+│   ├── cli.py                     # Unified `lumen` CLI (run, status, controls, bundle-docs, verify)
+│   ├── controls.py                # Reads the control results of a close, computes nothing
 │   └── orchestrator.py            # Sequential runner + master close summary report
 ├── tests/
-│   └── test_cli.py                # Pytest suite verifying CLI commands, registry integrity & error handling
+│   ├── test_cli.py                # Pytest suite verifying CLI commands, registry integrity & error handling
+│   └── test_own_data.py           # Closing own data, protection of the data folder, control reader
 ├── CLAUDE.md
 ├── pyproject.toml
 └── README.md
@@ -33,6 +35,8 @@ lumen-suite/
 - **Required CLI Commands (`lumen`):**
   - `lumen status` — Lists the modules, installed versions, domain scope, and edition.
   - `lumen run life-expenses` — Executes `Lumen-17` pipeline.
+  - `lumen run life-expenses --data DIR --period 2026-07 --out DIR` — Closes the user's own data. Never writes to the data folder.
+  - `lumen controls life-expenses` — Shows the control results of a close.
   - `lumen run all --verify` — Runs all installed pipelines in sequence, executes their `pytest` control gates, and writes a unified `suite_close_summary.json`.
 - **GitHub Actions Release Bundler (`.github/workflows/bundle_release.yml`):**
   - Triggered on version tags (`v*`) or `workflow_dispatch`.

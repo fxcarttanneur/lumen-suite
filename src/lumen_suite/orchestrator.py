@@ -7,9 +7,11 @@ directory: ``<workdir>/<key>/data`` for inputs and ``<workdir>/<key>/outputs`` f
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import platform
+import re
 import subprocess
 import sys
 import time
@@ -20,13 +22,19 @@ from pathlib import Path
 from typing import Callable, Iterable
 
 from lumen_suite import __version__
-from lumen_suite.registry import MODULES, Module
+from lumen_suite.controls import find_packs
+from lumen_suite.registry import MODULES, Module, Step
 
 SUMMARY_FILENAME = "suite_close_summary.json"
 
 PASSED = "passed"
 FAILED = "failed"
 SKIPPED = "skipped"
+
+SYNTHETIC = "synthetic"
+OWN = "own"
+MARKER = ".lumen-synthetic.json"  # hashes of the synthetic files, so that a later run knows its own
+_OS_FILES = {".DS_Store", "Thumbs.db", "desktop.ini", MARKER}
 
 Echo = Callable[[str], None]
 
@@ -57,6 +65,31 @@ class ModuleResult:
     steps: list[StepResult] = field(default_factory=list)
     verify: StepResult | None = None
     seconds: float = 0.0
+    data: str = SYNTHETIC
+    period: str | None = None
+
+
+class InputError(ValueError):
+    """The folders or the period cannot be used. Nothing was run."""
+
+
+def _hashes(folder: Path) -> dict[str, str]:
+    files = sorted(p for p in folder.rglob("*") if p.is_file() and p.name not in _OS_FILES)
+    result = {}
+    for p in files:
+        with p.open("rb") as fh:
+            result[p.relative_to(folder).as_posix()] = hashlib.file_digest(fh, "sha256").hexdigest()
+    return result
+
+
+def _foreign_files(data: Path) -> list[str]:
+    """Files in a synthetic data folder that the last synthetic run did not leave there as they are."""
+    now = _hashes(data)
+    try:
+        known = json.loads((data / MARKER).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        known = {}
+    return [name for name, sha in now.items() if known.get(name) != sha]
 
 
 def _child_env() -> dict[str, str]:
@@ -71,7 +104,7 @@ def _run(label: str, argv: list[str], cwd: Path, echo: Echo, tail_lines: int = 2
     echo(f"  -> {label}: python {' '.join(argv)}")
     start = time.perf_counter()
     proc = subprocess.run(
-        cmd, cwd=cwd, env=_child_env(), capture_output=True, text=True, encoding="utf-8", errors="replace"
+        cmd, cwd=cwd, env=_child_env(), stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8", errors="replace"
     )
     seconds = time.perf_counter() - start
     combined = (proc.stdout or "") + (proc.stderr or "")
@@ -92,6 +125,57 @@ def _verify(module: Module, cwd: Path, echo: Echo) -> StepResult | None:
     return _run("pytest control gates", ["-m", "pytest", "-q", str(tests), "-p", "no:cacheprovider"], root, echo)
 
 
+def _run_steps(steps: Iterable[Step], result: ModuleResult, data: Path, out: Path, cwd: Path, echo: Echo,
+               period: str = "") -> None:
+    result.status = PASSED
+    for step in steps:
+        sr = _run(step.label, step.argv(data, out, period), cwd, echo)
+        result.steps.append(sr)
+        if not sr.ok:
+            result.status = FAILED
+            result.message = f"step '{step.label}' exited with code {sr.returncode}"
+            break
+
+
+def close_own_data(module: Module, data: Path | str, period: str, out: Path | str, echo: Echo = print) -> ModuleResult:
+    """Close ``period`` from a data folder that the user filled in. No synthetic data is generated.
+
+    Raises ``InputError`` before anything runs or is written when the request is not safe: folders
+    that overlap, a period of the wrong form, or a period that already has results in ``out``.
+    """
+    data, out = Path(data).resolve(), Path(out).resolve()
+    if not module.close:
+        raise InputError(f"{module.name} cannot be run on your own data from this command yet")
+    match = next((c for c in module.close if re.fullmatch(c.period, period, re.ASCII)), None)
+    if match is None:
+        raise InputError(f"period {period!r} is not valid for {module.name}. Examples: "
+                         + ", ".join(c.example for c in module.close))
+    if not data.is_dir():
+        raise InputError(f"data folder {data} does not exist")
+    if out.exists() and not out.is_dir():
+        raise InputError(f"{out} is not a folder")
+    if data == out or data in out.parents or out in data.parents:
+        raise InputError("the data folder and the output folder must be separate, and neither inside the other")
+    closed = [name for name, _ in find_packs(module, out) if name == period or name.startswith(f"{period}-")]
+    if closed:
+        raise InputError(f"{out} already holds results for {', '.join(closed)}. Results are never overwritten: "
+                         "choose another --out, or move the old results away")
+
+    result = ModuleResult(module.key, module.name, module.domain, FAILED, module.installed_version(), module.doi,
+                          workdir=str(out), data=OWN, period=period)
+    out.mkdir(parents=True, exist_ok=True)
+    echo(f"[{module.key}] {module.name} {result.version} on {data}, period {period}")
+    start = time.perf_counter()
+    before = _hashes(data)
+    _run_steps(match.steps, result, data, out, out, echo, period)
+    if _hashes(data) != before:
+        result.status = FAILED
+        result.message = "the data folder changed during the run, so the results cannot be relied on"
+    result.seconds = round(time.perf_counter() - start, 3)
+    echo(f"[{module.key}] {result.status.upper()}" + (f": {result.message}" if result.message else ""))
+    return result
+
+
 def run_module(module: Module, workdir: Path, verify: bool = False, echo: Echo = print) -> ModuleResult:
     version = module.installed_version()
     result = ModuleResult(module.key, module.name, module.domain, SKIPPED, version, module.doi)
@@ -106,16 +190,22 @@ def run_module(module: Module, workdir: Path, verify: bool = False, echo: Echo =
     out.mkdir(parents=True, exist_ok=True)
     result.workdir = str(mdir)
 
+    foreign = _foreign_files(data)
+    if foreign:
+        result.status = FAILED
+        shown = ", ".join(foreign[:3]) + (", ..." if len(foreign) > 3 else "")
+        result.message = (f"{data} holds files that the last synthetic run did not write ({shown}), and this run "
+                          "could overwrite them. Choose another --workdir, or delete the folder if you do not "
+                          "need it. To close your own data, use --data, --period and --out")
+        echo(f"[{module.key}] FAILED: {result.message}")
+        return result
+
     echo(f"[{module.key}] {module.name} {version} ({module.domain}: {module.scope})")
     start = time.perf_counter()
-    result.status = PASSED
-    for step in module.pipeline:
-        sr = _run(step.label, step.argv(data, out), mdir, echo)
-        result.steps.append(sr)
-        if not sr.ok:
-            result.status = FAILED
-            result.message = f"step '{step.label}' exited with code {sr.returncode}"
-            break
+    try:
+        _run_steps(module.pipeline, result, data, out, mdir, echo)
+    finally:
+        (data / MARKER).write_text(json.dumps(_hashes(data), indent=2), encoding="utf-8")
     if verify and result.status == PASSED:
         result.verify = _verify(module, mdir, echo)
         if result.verify is not None and not result.verify.ok:
@@ -160,6 +250,11 @@ def run_suite(
     workdir = Path(workdir)
     workdir.mkdir(parents=True, exist_ok=True)
     results = [run_module(m, workdir, verify=verify, echo=echo) for m in modules]
+    return write_summary(results, verify, workdir, summary_path)
+
+
+def write_summary(results: Iterable[ModuleResult], verify: bool, workdir: Path,
+                  summary_path: Path | str | None = None) -> dict:
     summary = build_summary(results, verify, workdir)
     path = Path(summary_path) if summary_path else workdir / SUMMARY_FILENAME
     path.parent.mkdir(parents=True, exist_ok=True)

@@ -2,6 +2,8 @@
 
     lumen status [--json]
     lumen run {life-expenses,all} [--verify] [--workdir DIR] [--summary FILE]
+    lumen run life-expenses --data DIR --period 2026-07 --out DIR
+    lumen controls life-expenses [--out DIR] [--period 2026-07] [--json]
     lumen verify
     lumen bundle-docs --sources DIR [--rendered DIR] [--out DIR] [--version X.Y.Z]
 
@@ -15,9 +17,10 @@ import json
 import sys
 from pathlib import Path
 
-from lumen_suite import __version__, orchestrator, registry
+from lumen_suite import __version__, controls, orchestrator, registry
 
 EXIT_OK, EXIT_FAILED, EXIT_USAGE = 0, 1, 2
+DEFAULT_WORKDIR = "lumen_runs"
 
 
 def _status_rows() -> list[dict]:
@@ -61,8 +64,73 @@ def cmd_status(args: argparse.Namespace) -> int:
     return EXIT_OK
 
 
+def _print_not_installed(module: registry.Module) -> None:
+    print(f"{module.name} ({module.key}) is not installed.\n"
+          f"How to get it:\n  {module.install_hint}\n"
+          f"Then run `lumen status` to confirm.", file=sys.stderr)
+
+
+def _usage_error(message: str) -> int:
+    print(f"error: {message}", file=sys.stderr)
+    return EXIT_USAGE
+
+
+def _run_own_data(args: argparse.Namespace, missing: list[str]) -> int:
+    """Close a data folder that the user filled in, without the synthetic data step."""
+    if missing:
+        return _usage_error(f"to close your own data, also give {' and '.join(missing)}")
+    if args.module == "all":
+        return _usage_error("--data needs one module, not 'all'")
+    if args.workdir or args.verify:
+        return _usage_error("--workdir and --verify belong to the synthetic run. Leave them out with --data")
+    module = registry.get(args.module)
+    if not module.is_installed():
+        _print_not_installed(module)
+        return EXIT_USAGE
+    if args.summary and Path(args.data).resolve() in Path(args.summary).resolve().parents:
+        return _usage_error("--summary must not be inside the data folder")
+    try:
+        result = orchestrator.close_own_data(module, args.data, args.period, args.out)
+    except orchestrator.InputError as exc:
+        return _usage_error(str(exc))
+    summary = orchestrator.write_summary([result], False, Path(args.out), args.summary)
+    print(f"\nSummary written to {summary['summary_path']}")
+    if result.status != orchestrator.PASSED:
+        return EXIT_FAILED
+    print()
+    return _show_controls(module, Path(args.out), args.period)
+
+
+def _show_controls(module: registry.Module, out: Path, period: str | None, as_json: bool = False) -> int:
+    try:
+        report = controls.read_controls(module, out, period)
+    except controls.ControlsError as exc:
+        return _usage_error(str(exc))
+    if as_json:
+        print(json.dumps(report, indent=2))
+    else:
+        c = report["counts"]
+        print(f"{module.name}: {report['status'].upper()}  "
+              f"({c['fail']} failed, {c['alert']} alerts, {c['pass']} passed)")
+        for p in report["periods"]:
+            print(f"  {p['period']}  {p['status']}{', locked' if p['locked'] else ''}")
+        for r in report["controls"]:
+            if r["status"] != "pass":
+                print(f"  {r['status'].upper():<5} {r['period']}  {r['control']} {r['subject']}: {r['detail']}")
+    return EXIT_FAILED if report["status"] == controls.BLOCKED else EXIT_OK
+
+
+def cmd_controls(args: argparse.Namespace) -> int:
+    module = registry.get(args.module)
+    out = Path(args.out) if args.out else Path(DEFAULT_WORKDIR) / module.key / "outputs"
+    return _show_controls(module, out, args.period, args.json)
+
+
 def cmd_run(args: argparse.Namespace) -> int:
-    workdir = Path(args.workdir)
+    own = {"--data": args.data, "--period": args.period, "--out": args.out}
+    if any(own.values()):
+        return _run_own_data(args, [flag for flag, value in own.items() if not value])
+    workdir = Path(args.workdir or DEFAULT_WORKDIR)
     if args.module == "all":
         modules = registry.MODULES
         if not any(m.is_installed() for m in modules):
@@ -72,9 +140,7 @@ def cmd_run(args: argparse.Namespace) -> int:
     else:
         module = registry.get(args.module)
         if not module.is_installed():
-            print(f"{module.name} ({module.key}) is not installed.\n"
-                  f"How to get it:\n  {module.install_hint}\n"
-                  f"Then run `lumen status` to confirm.", file=sys.stderr)
+            _print_not_installed(module)
             return EXIT_USAGE
         modules = (module,)
 
@@ -106,7 +172,8 @@ def cmd_verify(args: argparse.Namespace) -> int:
             missing += 1
             print(f"skip {m.key}: not installed ({m.install_hint})")
             continue
-        absent = [s.module for s in m.pipeline if importlib.util.find_spec(s.module) is None]
+        steps = (*m.pipeline, *(s for c in m.close for s in c.steps))
+        absent = [name for name in dict.fromkeys(s.module for s in steps) if importlib.util.find_spec(name) is None]
         if absent:
             problems.append(f"{m.key}: entry point(s) not found: {', '.join(absent)}")
             print(f"FAIL {m.key}: entry point(s) not found: {', '.join(absent)}")
@@ -153,11 +220,23 @@ def build_parser() -> argparse.ArgumentParser:
     r = sub.add_parser("run", help="run one module's pipeline, or all installed ones in sequence")
     r.add_argument("module", choices=[*registry.RUN_ORDER, "all"], help="module key, or 'all'")
     r.add_argument("--verify", action="store_true", help="also run each module's pytest control gates")
-    r.add_argument("--workdir", default="lumen_runs", help="folder for data and outputs (default: lumen_runs)")
+    r.add_argument("--workdir", default=None,
+                   help=f"folder for synthetic data and outputs (default: {DEFAULT_WORKDIR})")
+    r.add_argument("--data", default=None, help="your own data folder, read and never written to")
+    r.add_argument("--period", default=None, help="period to close from --data, e.g. 2026-07 or 2026")
+    r.add_argument("--out", default=None, help="folder for the results of --data")
     r.add_argument("--summary", default=None,
                    help=f"summary JSON path (default: <workdir>/{orchestrator.SUMMARY_FILENAME})")
     r.add_argument("--strict", action="store_true", help="fail if any module is skipped as not installed")
     r.set_defaults(func=cmd_run)
+
+    c = sub.add_parser("controls", help="show the control results of a close, failures first")
+    c.add_argument("module", choices=registry.RUN_ORDER, help="module key")
+    c.add_argument("--out", default=None,
+                   help=f"output folder of the close (default: {DEFAULT_WORKDIR}/<module>/outputs)")
+    c.add_argument("--period", default=None, help="only this period, e.g. 2026-07 or 2026")
+    c.add_argument("--json", action="store_true", help="print machine-readable JSON")
+    c.set_defaults(func=cmd_controls)
 
     v = sub.add_parser("verify", help="check registry integrity and installed modules' entry points")
     v.add_argument("--strict", action="store_true", help="fail if any module is not installed")

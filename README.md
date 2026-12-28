@@ -59,6 +59,8 @@ folder through the package's install record.
 ```text
 lumen status [--json]
 lumen run {life-expenses,all} [--verify] [--workdir DIR] [--summary FILE] [--strict]
+lumen run life-expenses --data DIR --period 2026-07 --out DIR
+lumen controls life-expenses [--out DIR] [--period 2026-07] [--json]
 lumen verify [--strict]
 lumen bundle-docs --sources DIR [--rendered DIR] [--out DIR] [--version X.Y.Z]
 lumen --version
@@ -84,6 +86,38 @@ package's own entry point, so modules never share state:
 Inputs and outputs go to `<workdir>/<key>/data` and `<workdir>/<key>/outputs` (default work
 directory `lumen_runs/`), never into the installed packages. If the module is not installed, the
 command says so, prints how to get it and exits with code 2.
+
+This run always writes synthetic data first. If its data folder holds a file that the last synthetic
+run did not write, it stops and leaves the folder as it is. A `lumen_runs/` folder made by version
+0.5.0 or earlier is stopped too: delete it or choose another `--workdir`.
+
+### `lumen run <module> --data`
+
+Closes a data folder that you filled in, without generating anything:
+
+```bash
+lumen run life-expenses --data my-data --period 2026-07 --out my-results
+```
+
+`--period` takes a month or a whole year (`2026`). Your data folder is only read: the command compares
+its files before and after, and fails if one changed. The output folder must be separate. It can
+collect several months, and a month that already has results is never overwritten.
+
+### `lumen controls <module>`
+
+Shows the control results of a close, failures first, then alerts. `suite_close_summary.json` only
+says whether the programs ran, so a run can be `passed` while a month still needs review. This command
+gives the status of the close itself:
+
+| Status | Meaning |
+|---|---|
+| `clean` | No control failed and nothing is open |
+| `needs_review` | No control failed, but a person has something to decide |
+| `blocked` | A control failed. Do not use the figures |
+
+`--json` adds the source file of every control. The command gives no result when a control file is
+missing, was changed after the close or has a status it does not know. For a month that a controller
+has locked, it reads the final results.
 
 ### `lumen run all --verify`
 
@@ -133,7 +167,7 @@ lumen bundle-docs --sources sources --out dist --version 0.5.0
 ## Make it your own
 
 `lumen run` closes the synthetic insurer, to show the whole chain and to test an installation. To close
-your own ledger, you fill in a data folder and run the module itself. In Lumen-17, you set your cost
+your own ledger, you fill in a data folder and run `lumen run life-expenses --data`. In Lumen-17, you set your cost
 centres, products, currency and thresholds in files and describe your own extracts once, without
 touching the code. Chapter 7, "Make it your own", of the
 [Lumen-17 documentation](https://fx-cart-tanneur.gitbook.io/fx-cart-tanneur-docs/lumen-17) takes you through it.
