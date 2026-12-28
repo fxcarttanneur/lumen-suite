@@ -8,7 +8,21 @@ The calculation runs on your computer and the Lumen server opens no network conn
 
 Check that your company allows this before you use real figures. Lumen is a prototype and has not been run on a real insurer's ledger.
 
-## Install
+## Install in Claude Desktop
+
+This is the shortest way. It needs no Python and no configuration file, but version 0.6.0 or later of Lumen Suite.
+
+1. Download `lumen-suite-mcp-<version>.mcpb` from the [latest release](https://github.com/fxcarttanneur/lumen-suite/releases/latest).
+2. In Claude Desktop, open Settings, then Extensions, then Advanced settings, choose Install Extension and select the file.
+3. Choose the one folder that Lumen may open. A new folder made for this purpose is best.
+
+The first start downloads numpy, pandas and mcp from PyPI, so it can take a minute. If Lumen does not appear, switch the extension off and on again.
+
+The same file is listed in the [MCP Registry](https://registry.modelcontextprotocol.io) as `io.github.fxcarttanneur/lumen-suite`. The registry confirms who published an entry. It does not test or approve the software.
+
+The rest of this page is for Claude Code, other assistants, or an installation that you manage yourself. The [test request](#try-it) works for both.
+
+## Install with pip
 
 Python 3.11 or later:
 
@@ -24,7 +38,7 @@ Then find the full path of the command, which you need below: `where lumen` on W
 
 Lumen opens only the folders that you list in `LUMEN_ALLOWED_DIRS`, and what is inside them. Without it, no close can be run. Separate several folders with `;` on Windows and `:` on macOS and Linux. A folder made for this purpose is best, for example with `data` and `results` inside.
 
-## Claude Desktop
+## Claude Desktop, with the configuration file
 
 Open Settings, then Developer, then Edit Config, and add Lumen to `claude_desktop_config.json`. On Windows, write every backslash twice:
 

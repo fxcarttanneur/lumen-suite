@@ -265,9 +265,11 @@ def draft_close_commentary(results_dir: str, module: str = "life-expenses", peri
 
 def build() -> MCPServer:
     server = MCPServer("lumen", title="Lumen", instructions=INSTRUCTIONS, version=__version__, log_level="WARNING")
-    for tool, annotations in ((lumen_status, READS), (lumen_run_demo, WRITES), (lumen_run_close, WRITES),
-                              (lumen_read_controls, READS)):
-        server.tool(annotations=annotations)(tool)
+    for tool, title, annotations in (
+        (lumen_status, "Show Lumen status", READS), (lumen_run_demo, "Run the synthetic demo close", WRITES),
+        (lumen_run_close, "Close a period from own data", WRITES), (lumen_read_controls, "Read control results", READS),
+    ):
+        server.tool(title=title, annotations=annotations.model_copy(update={"title": title}))(tool)
     server.resource("lumen://governance/ai-use", mime_type="text/markdown")(ai_use)
     server.prompt()(draft_close_commentary)
     return server

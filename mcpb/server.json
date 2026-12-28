@@ -1,0 +1,17 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.fxcarttanneur/lumen-suite",
+  "title": "Lumen Suite: IFRS 17 expense close",
+  "description": "Run an IFRS 17 expense close on your computer and read its controls. Prototype, synthetic demo.",
+  "version": "0.0.0",
+  "websiteUrl": "https://github.com/fxcarttanneur/lumen-suite/blob/main/docs/mcp-setup.md",
+  "repository": { "url": "https://github.com/fxcarttanneur/lumen-suite", "source": "github" },
+  "packages": [
+    {
+      "registryType": "mcpb",
+      "identifier": "filled in by scripts/build_mcpb.py",
+      "fileSha256": "filled in by scripts/build_mcpb.py",
+      "transport": { "type": "stdio" }
+    }
+  ]
+}

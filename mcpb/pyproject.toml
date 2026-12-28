@@ -1,0 +1,16 @@
+# What the bundle installs from PyPI when it first starts, at the exact versions and hashes in uv.lock.
+# lumen_suite and lumen17 are not on PyPI: they are inside the bundle, in packages/.
+[project]
+name = "lumen-suite-bundle"
+version = "0"
+requires-python = ">=3.11"
+dependencies = ["mcp>=2.4,<3", "numpy>=1.26", "pandas>=2.1"]
+
+[tool.uv]
+package = false
+# Keeps the lock small: Claude's directory holds back a text file over 256 KB.
+environments = [
+    "sys_platform == 'win32' and platform_python_implementation == 'CPython'",
+    "sys_platform == 'darwin' and platform_python_implementation == 'CPython'",
+    "sys_platform == 'linux' and platform_python_implementation == 'CPython'",
+]
