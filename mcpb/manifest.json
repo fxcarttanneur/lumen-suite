@@ -5,7 +5,7 @@
   "version": "0.0.0",
   "description": "Run an IFRS 17 expense close on your own computer and read its control results.",
   "long_description": "Lumen Suite runs the free Lumen-17 close: it splits an insurer's expenses into attributable and non-attributable cost (IFRS 17.B65-B66), allocates them to groups of contracts and checks every step. Try it on a built-in synthetic insurer, or close your own data folder, which is only read.\n\nThe calculation runs on your computer and the server opens no network connection. The assistant reads what the tools return, so the status, control results, totals and file paths are sent to the assistant's provider. Ledger lines, posting descriptions and vendor names are not returned.\n\nPrototype, tested on synthetic data only. It is not accounting, actuarial or audit advice. The first start downloads the Python packages numpy, pandas and mcp from PyPI.",
-  "author": { "name": "Lumen Actuarial", "email": "lumeninsuranceconsulting@outlook.com", "url": "https://github.com/fxcarttanneur" },
+  "author": { "name": "Lumen Insurance Consulting", "email": "lumeninsuranceconsulting@outlook.com", "url": "https://github.com/fxcarttanneur" },
   "repository": { "type": "git", "url": "https://github.com/fxcarttanneur/lumen-suite.git" },
   "homepage": "https://github.com/fxcarttanneur/lumen-suite",
   "documentation": "https://github.com/fxcarttanneur/lumen-suite/blob/main/docs/mcp-setup.md",
