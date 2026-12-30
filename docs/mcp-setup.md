@@ -15,6 +15,9 @@ This is the shortest way. It needs no Python and no configuration file, but vers
 1. Download `lumen-suite-mcp-<version>.mcpb` from the [latest release](https://github.com/fxcarttanneur/lumen-suite/releases/latest).
 2. In Claude Desktop, open Settings, then Extensions, then Advanced settings, choose Install Extension and select the file.
 3. Choose the one folder that Lumen may open. A new folder made for this purpose is best.
+4. Switch Lumen Suite on. Claude Desktop installs it switched off, and choosing the folder does not switch it on.
+
+If you have version 0.6.0, remove it first. Later versions name another publisher, so Claude Desktop may otherwise keep both.
 
 The first start downloads numpy, pandas and mcp from PyPI, so it can take a minute. If Lumen does not appear, switch the extension off and on again.
 

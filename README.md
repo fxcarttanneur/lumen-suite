@@ -130,7 +130,7 @@ are the gate. The run writes `suite_close_summary.json`:
 ```json
 {
   "suite": "lumen-suite",
-  "suite_version": "0.6.0",
+  "suite_version": "0.6.1",
   "generated_at": "2026-12-18T18:30:00+00:00",
   "verify": true,
   "overall_status": "passed",
