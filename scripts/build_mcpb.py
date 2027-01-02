@@ -26,7 +26,7 @@ MCPB = ROOT / "mcpb"
 REPO = "https://github.com/fxcarttanneur/lumen-suite"
 LUMEN_17 = "https://github.com/fxcarttanneur/lumen-17-ifrs17-expenses.git"
 LUMEN_17_COMMIT = "c71ad2c7d8f239658cd57d863dee3a8b145cf6c4"  # 0.3.3
-LEFT_OUT = ("llm_review.py", "placeholders.py", "number_words.py")  # Lumen-17's optional calls to an AI service
+LEFT_OUT = ("llm_review.py", "placeholders.py")  # Lumen-17's optional calls to an AI service
 SERVER_FILES = ("main.py", "pyproject.toml", "uv.lock")
 
 
